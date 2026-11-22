@@ -43,11 +43,13 @@ export const InventarioView: React.FC<InventarioViewProps> = ({ currency }) => {
       {/* Cabecera del Módulo */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+          <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
             Libro Auxiliar · NIC 2 / Inventarios
           </span>
-          <h1 className="text-xl font-bold text-slate-900 mt-0.5">Kardex de Inventario Permanente</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
+            Kardex de Inventario Permanente
+          </h1>
+          <p className="text-xs text-slate-600 font-medium mt-1">
             Control analítico de existencias, flujo de costos y valorización periódica
           </p>
         </div>
@@ -77,10 +79,10 @@ export const InventarioView: React.FC<InventarioViewProps> = ({ currency }) => {
           </div>
 
           {/* Toggle Segmentado PEPS / UEPS / Promedio */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60 self-start md:self-auto">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto max-w-full">
             <button
               onClick={() => setMethod('PEPS')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                 method === 'PEPS'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -180,7 +182,7 @@ export const InventarioView: React.FC<InventarioViewProps> = ({ currency }) => {
       {/* Tabla Kardex Multi-columna */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-xs min-w-[720px]">
             <thead>
               {/* Nivel 1: Grupos de Columnas */}
               <tr className="border-b border-slate-200/80 text-[10px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/70">

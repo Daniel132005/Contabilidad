@@ -60,33 +60,33 @@ export const PlanCuentasView: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto py-2 space-y-6">
       {/* Sub-tabs superiores */}
-      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit border border-slate-200/60">
+      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-fit border border-slate-200 overflow-x-auto">
         <button
           onClick={() => setActiveSubTab('cuentas')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
             activeSubTab === 'cuentas'
               ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              : 'text-slate-700 hover:text-slate-950'
           }`}
         >
           Plan de Cuentas
         </button>
         <button
           onClick={() => setActiveSubTab('terceros')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
             activeSubTab === 'terceros'
               ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-500 hover:text-slate-800'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           Terceros (Clientes / Proveedores)
         </button>
         <button
           onClick={() => setActiveSubTab('impuestos')}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
             activeSubTab === 'impuestos'
               ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-500 hover:text-slate-800'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           % Impuestos y Retenciones
@@ -96,11 +96,13 @@ export const PlanCuentasView: React.FC = () => {
       {/* Cabecera & Métricas */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+          <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
             COA · Catálogo Maestro Contable
           </span>
-          <h1 className="text-xl font-bold text-slate-900 mt-0.5">Plan de Cuentas</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
+            Plan de Cuentas
+          </h1>
+          <p className="text-xs text-slate-600 font-medium mt-1">
             Estructura jerárquica estandarizada según NIIF / VEN-NIF para registros contables de la entidad.
           </p>
         </div>

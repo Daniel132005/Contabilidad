@@ -10,19 +10,20 @@ import { ActivosFijosView } from './views/ActivosFijosView';
 import { ReportesView } from './views/ReportesView';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('cuentas');
+  const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [currency, setCurrency] = useState<Currency>('USD');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const getBreadcrumb = () => {
     switch (activeTab) {
       case 'dashboard':
         return 'Simulación / Dashboard';
       case 'diario':
-        return 'Simulación / Caso #03';
+        return 'Simulación / Caso #03 · Libro Diario';
       case 'cuentas':
-        return 'Simulación / Caso #03';
+        return 'Simulación / Catálogo Maestro';
       case 'inventario':
-        return 'Simulación / Caso #03';
+        return 'Simulación / Inventario Permanente';
       case 'activos':
         return 'Simulación / Activos Fijos & Conciliación';
       case 'reportes':
@@ -33,19 +34,28 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 font-sans antialiased text-slate-800">
-      {/* Sidebar Fijo a la Izquierda */}
-      <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} />
+    <div className="flex min-h-screen bg-slate-50 font-sans antialiased text-slate-900">
+      {/* Sidebar Responsive */}
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setIsSidebarOpen(false);
+        }}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+      />
 
-      {/* Contenido Principal */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Contenido Principal con Contenedor Elástico y Seguro */}
+      <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden">
         <Topbar
           breadcrumb={getBreadcrumb()}
           currency={currency}
           onToggleCurrency={setCurrency}
+          onOpenSidebar={() => setIsSidebarOpen(true)}
         />
 
-        <main className="flex-1 p-8 overflow-y-auto">
+        <main className="flex-1 p-3.5 sm:p-6 md:p-8 overflow-y-auto overflow-x-hidden">
           {activeTab === 'dashboard' && (
             <DashboardView
               currency={currency}

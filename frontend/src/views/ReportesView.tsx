@@ -32,33 +32,33 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ currency }) => {
     <div className="max-w-6xl mx-auto py-2 space-y-6">
       {/* Sub-tabs superiores de Reportes */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit border border-slate-200/60">
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-fit border border-slate-200 overflow-x-auto">
           <button
             onClick={() => setActiveReport('diario')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeReport === 'diario'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-700 hover:text-slate-950'
             }`}
           >
             Libro Diario
           </button>
           <button
             onClick={() => setActiveReport('mayor')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeReport === 'mayor'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-700 hover:text-slate-950'
             }`}
           >
             Libro Mayor
           </button>
           <button
             onClick={() => setActiveReport('balanza')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               activeReport === 'balanza'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-700 hover:text-slate-950'
             }`}
           >
             Balanza de Comprobación
@@ -66,16 +66,16 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ currency }) => {
         </div>
 
         {/* Acciones de exportación */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-white border border-slate-200/80 px-3 py-1.5 rounded-lg shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex items-center gap-2 overflow-x-auto">
+          <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs whitespace-nowrap">
+            <Calendar className="w-3.5 h-3.5 text-slate-500" />
             <span>Período: Enero — Diciembre 2024</span>
           </div>
-          <button className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-2xs transition-colors">
+          <button className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors whitespace-nowrap">
             <FileDown className="w-3.5 h-3.5" />
             <span>Exportar PDF</span>
           </button>
-          <button className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-2xs transition-colors">
+          <button className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors whitespace-nowrap">
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>Exportar Excel</span>
           </button>
@@ -85,11 +85,13 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ currency }) => {
       {/* Cabecera Principal */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+          <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
             Estados Financieros y Reportes Legales · Balance de Comprobación
           </span>
-          <h1 className="text-xl font-bold text-slate-900 mt-0.5">Reportes Contables</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
+            Reportes Contables
+          </h1>
+          <p className="text-xs text-slate-600 font-medium mt-1">
             Balanza de Comprobación y verificación de sumas y saldos para el cierre contable del ejercicio.
           </p>
         </div>
@@ -144,7 +146,7 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ currency }) => {
       {/* Tabla de Balanza de Comprobación */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-xs min-w-[650px]">
             <thead>
               {/* Header Nivel 1 */}
               <tr className="border-b border-slate-200/80 text-[10px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/70">

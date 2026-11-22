@@ -29,30 +29,30 @@ export const ActivosFijosView: React.FC<ActivosFijosViewProps> = ({ currency }) 
     <div className="max-w-6xl mx-auto py-2 space-y-6">
       {/* Sub-tabs superiores */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit border border-slate-200/60">
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-fit border border-slate-200 overflow-x-auto">
           <button
             onClick={() => setSubTab('depreciacion')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               subTab === 'depreciacion'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-700 hover:text-slate-950'
             }`}
           >
             Depreciación de Activos
           </button>
           <button
             onClick={() => setSubTab('conciliacion')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               subTab === 'conciliacion'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-700 hover:text-slate-950'
             }`}
           >
             Conciliación Bancaria & Caja Chica
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400">
+        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
           <Calendar className="w-3.5 h-3.5" />
           <span>Período Activo: Mayo 2024</span>
         </div>
@@ -64,11 +64,13 @@ export const ActivosFijosView: React.FC<ActivosFijosViewProps> = ({ currency }) 
           {/* Cabecera */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+              <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
                 Libro Auxiliar · NIC 16 / Propiedad, Planta y Equipo
               </span>
-              <h1 className="text-xl font-bold text-slate-900 mt-0.5">Activos Fijos & Conciliación</h1>
-              <p className="text-xs text-slate-500 mt-1">
+              <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
+                Activos Fijos & Conciliación
+              </h1>
+              <p className="text-xs text-slate-600 font-medium mt-1">
                 Control de propiedad, planta y equipo, cálculo de vida útil y depreciación acumulada sistemática.
               </p>
             </div>
@@ -121,7 +123,7 @@ export const ActivosFijosView: React.FC<ActivosFijosViewProps> = ({ currency }) 
           {/* Tabla de Cédula de Activos */}
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs min-w-[650px]">
                 <thead>
                   <tr className="border-b border-slate-200/70 text-[11px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50">
                     <th className="py-3 px-5">Activo / Especificación</th>
@@ -226,11 +228,13 @@ export const ActivosFijosView: React.FC<ActivosFijosViewProps> = ({ currency }) 
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase">
+              <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
                 Control de Disponibilidades · Efectivo y Equivalentes (NIC 7)
               </span>
-              <h1 className="text-xl font-bold text-slate-900 mt-0.5">Conciliación Bancaria & Caja Chica</h1>
-              <p className="text-xs text-slate-500 mt-1">
+              <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
+                Conciliación Bancaria & Caja Chica
+              </h1>
+              <p className="text-xs text-slate-600 font-medium mt-1">
                 Verificación de saldos bancarios y custodia de fondo fijo para operaciones menores.
               </p>
             </div>

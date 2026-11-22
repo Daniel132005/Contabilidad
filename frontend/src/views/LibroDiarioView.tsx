@@ -86,13 +86,13 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
       {/* Tarjeta Contenedora Principal */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
         {/* Cabecera del Asiento */}
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <span>Registro de Asiento</span>
+        <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-slate-900">
+            <span className="font-brand font-bold tracking-wide text-base text-slate-950">Registro de Asiento</span>
             <span className="text-slate-400 font-normal">·</span>
-            <span className="text-slate-500 font-medium">Asiento #04</span>
+            <span className="text-slate-600 font-semibold text-xs">Asiento #04</span>
           </div>
-          <span className="text-xs text-slate-400 num-font">{INITIAL_JOURNAL_ENTRY.date}</span>
+          <span className="text-xs text-slate-500 font-medium num-font">{INITIAL_JOURNAL_ENTRY.date}</span>
         </div>
 
         <div className="p-6 space-y-6">
@@ -104,9 +104,9 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
 
           {/* Tabla de Movimientos */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[580px]">
               <thead>
-                <tr className="border-b border-slate-200/70 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                   <th className="py-2.5 px-3">Cuenta</th>
                   <th className="py-2.5 px-3">Auxiliar</th>
                   <th className="py-2.5 px-3 text-right">Debe</th>
@@ -203,17 +203,17 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
         </div>
 
         {/* Barra de Cuadre y Acción Asentar */}
-        <div className="bg-slate-50/70 border-t border-slate-200/80 px-6 py-4 flex items-center justify-between">
+        <div className="bg-slate-50/90 border-t border-slate-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           {/* Indicador de Diferencia */}
           <div className="flex items-center gap-2 text-xs">
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-2.5 h-2.5 rounded-full ${
                 isBalanced ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'
               }`}
             ></span>
             <span
-              className={`font-medium num-font ${
-                isBalanced ? 'text-emerald-700' : 'text-rose-700'
+              className={`font-bold num-font text-sm ${
+                isBalanced ? 'text-emerald-800' : 'text-rose-700'
               }`}
             >
               Diferencia: {symbol} {(diferencia * multiplier).toFixed(2)}
@@ -221,21 +221,21 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
           </div>
 
           {/* Totales y Botón */}
-          <div className="flex items-center gap-6">
-            <div className="text-xs text-slate-500 flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between sm:justify-end gap-3 sm:gap-6">
+            <div className="text-xs text-slate-700 flex items-center gap-3 font-medium">
               <span>
-                Debe: <strong className="text-slate-900 num-font">{formatAmount(totalDebe)}</strong>
+                Debe: <strong className="text-slate-950 font-bold num-font text-sm">{formatAmount(totalDebe)}</strong>
               </span>
               <span>·</span>
               <span>
-                Haber: <strong className="text-slate-900 num-font">{formatAmount(totalHaber)}</strong>
+                Haber: <strong className="text-slate-950 font-bold num-font text-sm">{formatAmount(totalHaber)}</strong>
               </span>
             </div>
 
             <button
               onClick={handlePostEntry}
               disabled={!isBalanced || lines.length < 2}
-              className={`px-5 py-2 rounded-lg text-xs font-semibold transition-all ${
+              className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isBalanced
                   ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-sm cursor-pointer'
                   : 'bg-slate-200 text-slate-400 cursor-not-allowed'
