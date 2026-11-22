@@ -4,8 +4,19 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-800 antialiased font-sans selection:bg-slate-900 selection:text-white;
+    @apply bg-slate-50 text-slate-800 antialiased selection:bg-slate-900 selection:text-white;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
+}
+
+/* Distinctive Typography Styles */
+.font-brand {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.12em;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
 }
 
 /* Tabular figures for financial numbers */

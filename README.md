@@ -1,4 +1,4 @@
-# 🏛️ Ledger — Sistema de Simulación Contable Integrada
+# 🏛️ Summa — Simulador Contable y Partida Doble
 
 Sistema de simulación contable y financiera para la automatización de procesos operativos y académicos. Garantiza el cumplimiento estricto del **principio de partida doble** ($\sum \text{Debe} = \sum \text{Haber}$) mediante una estructura jerárquica de cuentas (padres e hijas), incorporando módulos integrados de **Inventario Permanente (PEPS / UEPS / Promedio)**, **Activos Fijos y Depreciación**, **Caja Chica y Conciliación Bancaria**, **Soporte Multi-moneda (USD / VES)** y **Exportación de Reportes a Excel y PDF**.
 

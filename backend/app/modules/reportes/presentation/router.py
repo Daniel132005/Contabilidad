@@ -110,7 +110,7 @@ def export_pdf(tipo: str, db: Session = Depends(get_db)):
     )
 
     if tipo == "balanza":
-        elements.append(Paragraph("<b>LEDGER · SISTEMA CONTABLE ACADÉMICO</b>", title_style))
+        elements.append(Paragraph("<b>SUMMA · SIMULADOR CONTABLE Y PARTIDA DOBLE</b>", title_style))
         elements.append(Paragraph("Balanza de Comprobación y Sumas y Saldos (NIIF / VEN-NIF)", subtitle_style))
 
         data = [["Código", "Cuenta", "Debe", "Haber", "S. Deudor", "S. Acreedor"]]

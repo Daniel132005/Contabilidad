@@ -5,8 +5,7 @@ import {
   Network,
   Package,
   Building2,
-  FileText,
-  Landmark
+  FileText
 } from 'lucide-react';
 
 export type TabType = 'dashboard' | 'diario' | 'cuentas' | 'inventario' | 'activos' | 'reportes';
@@ -30,11 +29,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
     <aside className="w-64 bg-white border-r border-slate-200/80 min-h-screen flex flex-col justify-between select-none">
       <div>
         {/* Brand Header */}
-        <div className="h-16 flex items-center px-6 gap-3 border-b border-slate-100">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-            <Landmark className="w-4 h-4" />
+        <div className="h-16 flex items-center px-6 gap-3.5 border-b border-slate-100">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-brand font-black text-base shadow-sm ring-1 ring-slate-800">
+            Σ
           </div>
-          <span className="font-semibold text-lg tracking-tight text-slate-900">Ledger</span>
+          <div>
+            <span className="font-brand font-extrabold text-lg tracking-[0.14em] text-slate-900 block leading-tight">
+              SUMMA
+            </span>
+            <span className="text-[9px] text-slate-400 font-semibold tracking-wider uppercase block leading-none mt-1">
+              Simulador Contable
+            </span>
+          </div>
         </div>
 
         {/* Navigation */}
@@ -62,12 +68,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab }) => {
 
       {/* Simulator badge footer */}
       <div className="p-4 m-3 bg-slate-50 border border-slate-200/60 rounded-xl text-xs text-slate-500">
-        <div className="flex items-center gap-1.5 font-medium text-slate-700 mb-1">
+        <div className="flex items-center gap-1.5 font-semibold text-slate-800 mb-1">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Simulador Académico
+          Simulador Contable
         </div>
         <p className="text-[11px] leading-relaxed text-slate-400">
-          Sistema de partida doble con reglas NIIF / VEN-NIF activas.
+          Partida doble estricta con normativa NIIF / VEN-NIF activa.
         </p>
       </div>
     </aside>

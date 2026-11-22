@@ -14,9 +14,9 @@ from app.modules.reportes.presentation.router import router as reportes_router
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Ledger - API del Sistema Contable Académico",
+    title="Summa - API del Sistema Contable Académico",
     version="1.0.0",
-    description="Motor integral de partida doble, inventarios permanentes (PEPS/UEPS), activos fijos y conciliación bancaria bajo Domain-Driven Design."
+    description="Summa — Simulador Contable y Partida Doble. Motor integral de partida doble, inventarios permanentes (PEPS/UEPS), activos fijos y conciliación bancaria bajo Domain-Driven Design."
 )
 
 # Habilitar CORS para comunicación total con el frontend en React
@@ -49,7 +49,7 @@ app.include_router(reportes_router)
 def health_check():
     return {
         "status": "ok",
-        "app": "Ledger Contabilidad",
+        "app": "Summa Contabilidad",
         "version": "1.0.0",
         "endpoints_count": 18,
         "engine": "DDD Clean Architecture"
