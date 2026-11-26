@@ -444,50 +444,38 @@ flowchart TD
       </div>
       <div class="mermaid" id="tab-auth-diag">
 flowchart TD
-    InicioAuth(["Inicio: Acceso al Sistema"]) --> VistaLogin["Pantalla de Acceso SUMMA<br/>(Diseño Editorial en Marfil #FAF7F2)"]
-    VistaLogin --> SelAccion{"¿Modalidad de Acceso?"}
-    
-    %% ACCESO RAPIDO
-    SelAccion -- "Acceso Rápido (1-Clic)" --> ClickRol{"Selección de Botón"}
-    ClickRol -- "Docente" --> AsignaDoc["POST /api/auth/quick-login<br/>{ role: 'DOCENTE' }"]
-    ClickRol -- "Estudiante" --> AsignaEst["POST /api/auth/quick-login<br/>{ role: 'ESTUDIANTE' }"]
-    
-    %% INGRESO TRADICIONAL
-    SelAccion -- "Ingreso Tradicional" --> InputCred["Ingresar Correo Institucional USM<br/>y Contraseña"]
-    InputCred --> PostLogin["POST /api/auth/login"]
-    PostLogin --> ValidaPass{"¿Hash SHA-256 coincide<br/>con registro en Base de Datos?"}
-    ValidaPass -- "No" --> ErrorLogin[/"Error 401: Credenciales inválidas"/]
-    ErrorLogin --> InputCred
-    ValidaPass -- "Sí" --> CargaUser["Obtener objeto usuario y rol activo"]
-    
-    %% REGISTRO DE USUARIOS
-    SelAccion -- "Crear Nuevo Usuario" --> FormReg["Ingresar Nombre Completo, C.I.,<br/>Correo y Contraseña"]
-    FormReg --> SelRolReg{"¿Rol solicitado?"}
-    
-    SelRolReg -- "Estudiante" --> PostRegEst["POST /api/auth/register<br/>{ role: 'ESTUDIANTE' }"]
-    
-    SelRolReg -- "Docente" --> MuestraCampoClave["Desplegar campo de seguridad obligatorio:<br/>'Código de Autorización de Cátedra'"]
-    MuestraCampoClave --> IngresaClave["Ingresar clave institucional de cátedra"]
-    IngresaClave --> ValidaClave{"¿teacher_code == TEACHER_SECRET_CODE?<br/>('USM-DOCENTE-2026')"}
-    ValidaClave -- "No" --> BloqueoDocente[/"Error 403 Forbidden:<br/>Acceso restringido a personal docente"/]
-    BloqueoDocente --> MuestraCampoClave
-    ValidaClave -- "Sí" --> PostRegDoc["POST /api/auth/register<br/>{ role: 'DOCENTE', teacher_code: ... }"]
-    
-    PostRegEst --> InsercionDB["Guardar nuevo usuario en Base de Datos<br/>(PostgreSQL Serverless / SQLite)"]
-    PostRegDoc --> InsercionDB
-    InsercionDB --> CargaUser
-    
-    %% SESION Y VISTAS
-    AsignaDoc --> TokenSession["Generar Token de Sesión Local<br/>y persistir en localStorage"]
-    AsignaEst --> TokenSession
-    CargaUser --> TokenSession
-    
-    TokenSession --> EvaluaMenu{"¿Rol == 'DOCENTE'?"}
-    EvaluaMenu -- "Sí (Docente)" --> MenuCompleto["Activar Topbar Terracota (#8C4A27)<br/>Habilitar Auditoría Pedagógica y Soluciones Maestras"]
-    EvaluaMenu -- "No (Estudiante)" --> MenuEstudiante["Activar Topbar Verde Bosque (#1F5E4B)<br/>Ocultar evaluación y rúbrica para práctica del alumno"]
-    
-    MenuCompleto --> FinAuth(["Fin: Sesión Activa en SUMMA"])
-    MenuEstudiante --> FinAuth
+    Inicio([Inicio: Acceso a SUMMA]) --> Pantalla[/Mostrar Pantalla de Acceso/]
+    Pantalla --> ModAcceso{¿Modalidad de acceso?}
+
+    %% Rama 1: Acceso Rápido
+    ModAcceso -- "Acceso Rápido" --> SelPerfil[/Seleccionar perfil: Docente o Estudiante/]
+    SelPerfil --> CrearSesion
+
+    %% Rama 2: Ingreso Tradicional
+    ModAcceso -- "Ingreso Tradicional" --> IngCred[/Ingresar correo institucional y contraseña/]
+    IngCred --> ValCred{¿Credenciales válidas?}
+    ValCred -- "No" --> ErrCred[/Mostrar error de autenticación/]
+    ErrCred --> IngCred
+    ValCred -- "Sí" --> CrearSesion
+
+    %% Rama 3: Crear Nuevo Usuario
+    ModAcceso -- "Registro" --> IngReg[/Ingresar datos personales, correo y contraseña/]
+    IngReg --> RolReg{¿Rol solicitado?}
+    RolReg -- "Estudiante" --> GuardarUser[Registrar usuario en Base de Datos]
+    RolReg -- "Docente" --> IngCod[/Ingresar código de autorización de cátedra/]
+    IngCod --> ValCod{¿Código válido?}
+    ValCod -- "No" --> ErrCod[/Denegar registro docente/]
+    ErrCod --> IngReg
+    ValCod -- "Sí" --> GuardarUser
+    GuardarUser --> CrearSesion
+
+    %% Convergencia y Asignación de Vista por Rol
+    CrearSesion[Iniciar sesión y asignar permisos del rol] --> EsDocente{¿Rol es Docente?}
+    EsDocente -- "Sí" --> VistaDocente[Habilitar herramientas y auditoría docente]
+    EsDocente -- "No" --> VistaEstudiante[Habilitar entorno de práctica contable estudiantil]
+
+    VistaDocente --> Fin([Fin: Sesión activa en el sistema])
+    VistaEstudiante --> Fin
       </div>
     </div>
 
