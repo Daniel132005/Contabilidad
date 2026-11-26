@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Currency } from '../types';
 import { api } from '../services/api';
-import { RECENT_JOURNAL_ENTRIES } from '../data/mockData';
+import { Loader2 } from 'lucide-react';
 
 interface DashboardViewProps {
   currency: Currency;
@@ -11,60 +11,62 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDiario }) => {
   const [entries, setEntries] = useState<any[]>([]);
   const [balanza, setBalanza] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   const symbol = currency === 'USD' ? '$' : 'Bs.';
   const multiplier = currency === 'USD' ? 1 : 52.5;
 
   useEffect(() => {
+    let isMounted = true;
     Promise.all([
       api.asientos.getAll().catch(() => []),
       api.reportes.getBalanzaComprobacion().catch(() => null)
     ]).then(([entriesData, balData]) => {
-      if (Array.isArray(entriesData) && entriesData.length > 0) {
+      if (!isMounted) return;
+      if (Array.isArray(entriesData)) {
         setEntries(entriesData);
       }
       if (balData) {
         setBalanza(balData);
       }
+      setLoading(false);
     });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // Calcular Activo, Pasivo y Patrimonio reales de la Balanza si existe
-  let activo = 48250.00;
-  let pasivo = 14100.00;
-  let patrimonio = 34150.00;
+  // Calcular Activo, Pasivo y Patrimonio estrictamente desde la Base de Datos
+  let activo = 0;
+  let pasivo = 0;
+  let patrimonio = 0;
 
   if (balanza && Array.isArray(balanza.items)) {
     let act = 0;
     let pas = 0;
-    let pat = 0;
     balanza.items.forEach((item: any) => {
       const saldo = (item.saldo_deudor || item.saldoDeudor || 0) - (item.saldo_acreedor || item.saldoAcreedor || 0);
       const code = item.code || '';
       if (code.startsWith('1')) act += saldo;
       else if (code.startsWith('2')) pas += Math.abs(saldo);
-      else if (code.startsWith('3')) pat += Math.abs(saldo);
     });
-    if (act > 0) {
-      activo = act;
-      pasivo = pas;
-      patrimonio = pat > 0 ? pat : (act - pas);
-    }
+    activo = act;
+    pasivo = pas;
+    // Ecuación Fundamental: Activo = Pasivo + Patrimonio (incluyendo resultado del ejercicio)
+    patrimonio = act - pas;
   }
 
   const formatMoney = (val: number) => {
     return `${symbol} ${(val * multiplier).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const recentList = entries.length > 0
-    ? entries.slice(0, 5).map(e => ({
-        id: String(e.id),
-        number: String(e.entry_number),
-        date: e.entry_date,
-        concept: e.concept,
-        amount: e.total_amount
-      }))
-    : RECENT_JOURNAL_ENTRIES;
+  const recentList = entries.slice(0, 5).map(e => ({
+    id: String(e.id),
+    number: String(e.entry_number),
+    date: e.entry_date,
+    concept: e.concept,
+    amount: e.total_amount
+  }));
 
   const totalSum = activo + pasivo + patrimonio;
   const actPct = totalSum > 0 ? Math.round((activo / totalSum) * 100) : 50;
@@ -99,9 +101,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDi
               <span className="w-2.5 h-2.5 rounded-full bg-[#1F5E4B] shrink-0"></span>
               <span>Activo Total</span>
             </div>
-            <div className="text-xl font-bold text-slate-950 num-font">
-              {formatMoney(activo)}
-            </div>
+            {loading ? (
+              <div className="h-7 w-28 bg-[#EDE6D8] animate-pulse rounded-lg my-0.5" />
+            ) : (
+              <div className="text-xl font-bold text-slate-950 num-font">
+                {formatMoney(activo)}
+              </div>
+            )}
           </div>
 
           <div className="pt-2 sm:pt-0">
@@ -109,9 +115,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDi
               <span className="w-2.5 h-2.5 rounded-full bg-[#8C4A27] shrink-0"></span>
               <span>Pasivo Total</span>
             </div>
-            <div className="text-xl font-bold text-slate-950 num-font">
-              {formatMoney(pasivo)}
-            </div>
+            {loading ? (
+              <div className="h-7 w-28 bg-[#EDE6D8] animate-pulse rounded-lg my-0.5" />
+            ) : (
+              <div className="text-xl font-bold text-slate-950 num-font">
+                {formatMoney(pasivo)}
+              </div>
+            )}
           </div>
 
           <div className="pt-2 sm:pt-0">
@@ -119,9 +129,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDi
               <span className="w-2.5 h-2.5 rounded-full bg-[#1E242B] shrink-0"></span>
               <span>Patrimonio Neto</span>
             </div>
-            <div className="text-xl font-bold text-slate-950 num-font">
-              {formatMoney(patrimonio)}
-            </div>
+            {loading ? (
+              <div className="h-7 w-28 bg-[#EDE6D8] animate-pulse rounded-lg my-0.5" />
+            ) : (
+              <div className="text-xl font-bold text-slate-950 num-font">
+                {formatMoney(patrimonio)}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -138,7 +152,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDi
           <div className="my-6 space-y-2">
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-600 font-medium">Asientos en base de datos</span>
-              <span className="font-bold text-slate-950 num-font text-sm">{entries.length} registrados</span>
+              {loading ? (
+                <span className="h-4 w-16 bg-[#EDE6D8] animate-pulse rounded inline-block" />
+              ) : (
+                <span className="font-bold text-slate-950 num-font text-sm">{entries.length} registrados</span>
+              )}
             </div>
             <div className="w-full bg-[#EDE6D8] rounded-full h-2.5 overflow-hidden">
               <div className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style={{ width: '100%' }}></div>
@@ -159,26 +177,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ currency, onGoToDi
             <h3 className="text-sm font-brand font-bold tracking-wide text-slate-950">Últimos Asientos en Base de Datos</h3>
             <button
               onClick={onGoToDiario}
-              className="text-xs text-slate-600 hover:text-slate-950 font-semibold"
+              className="text-xs text-slate-600 hover:text-slate-950 font-semibold cursor-pointer"
             >
               Ver todos ({entries.length})
             </button>
           </div>
 
           <div className="divide-y divide-slate-100 text-xs">
-            {recentList.map((entry) => (
-              <div key={entry.id} className="py-3 flex items-center justify-between first:pt-0 last:pb-0 gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-slate-500 font-medium num-font shrink-0">{entry.date}</span>
-                  <span className="font-semibold text-slate-800 truncate">
-                    Asiento #{entry.number} · {entry.concept}
-                  </span>
-                </div>
-                <div className="font-bold text-slate-950 num-font shrink-0">
-                  {formatMoney(entry.amount)}
-                </div>
+            {loading ? (
+              <div className="py-8 text-center text-[#5C626A] flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#8C4A27]" />
+                <span>Cargando transacciones de la base de datos...</span>
               </div>
-            ))}
+            ) : recentList.length === 0 ? (
+              <div className="py-6 text-center text-[#5C626A]">
+                No hay asientos registrados aún en la base de datos.
+              </div>
+            ) : (
+              recentList.map((entry) => (
+                <div key={entry.id} className="py-3 flex items-center justify-between first:pt-0 last:pb-0 gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-slate-500 font-medium num-font shrink-0">{entry.date}</span>
+                    <span className="font-semibold text-slate-800 truncate">
+                      Asiento #{entry.number} · {entry.concept}
+                    </span>
+                  </div>
+                  <div className="font-bold text-slate-950 num-font shrink-0">
+                    {formatMoney(entry.amount)}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
