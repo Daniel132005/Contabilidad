@@ -1,5 +1,15 @@
 export type Currency = 'USD' | 'VES';
 
+export type UserRole = 'DOCENTE' | 'ESTUDIANTE';
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  fullName: string;
+  ci: string;
+  role: UserRole;
+}
+
 export type AccountNature = 'Deudora' | 'Acreedora';
 export type AccountLevelType = 'GRUPO' | 'SUBGRUPO' | 'RUBRO' | 'DETALLE';
 

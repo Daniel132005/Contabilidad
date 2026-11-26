@@ -136,3 +136,16 @@ class BankReconciliationItemModel(Base):
     ledger_amount = Column(Numeric(18, 2), nullable=True)
     status = Column(String(50), default="Pareado", nullable=False)
     is_matched = Column(Boolean, default=True, nullable=False)
+
+# --- Módulo Autenticación y Control de Acceso (Usuarios y Roles) ---
+
+class UserModel(Base):
+    __tablename__ = "usuarios"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(120), unique=True, index=True, nullable=False)
+    password_hash = Column(String(128), nullable=False)
+    full_name = Column(String(150), nullable=False)
+    ci = Column(String(30), nullable=False)
+    role = Column(String(30), nullable=False)  # "DOCENTE" o "ESTUDIANTE"
+    is_active = Column(Boolean, default=True, nullable=False)

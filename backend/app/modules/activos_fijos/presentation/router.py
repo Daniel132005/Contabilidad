@@ -4,6 +4,7 @@ from decimal import Decimal
 from datetime import datetime
 
 from app.core.database import get_db
+from app.core.logger import logger
 from app.modules.contabilidad.infrastructure.orm_models import (
     FixedAssetModel,
     JournalEntryModel,
@@ -98,6 +99,10 @@ def deprecate_period(db: Session = Depends(get_db)):
     db.add(JournalEntryLineModel(entry_id=entry.id, account_id=cta_reguladora.id, debit=0.00, credit=total_dep_periodo, auxiliary="Deprec. Acumulada"))
 
     db.commit()
+    logger.info(
+        f"🏢 [ACTIVOS FIJOS] Depreciación de período ejecutada (NIC 16) | "
+        f"Gasto reconocido: ${total_dep_periodo} | Asiento #{entry.entry_number} autogenerado en Diario"
+    )
     return {
         "status": "success",
         "depreciated_assets": len(assets),

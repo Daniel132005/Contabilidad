@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Currency } from '../types';
+import { api } from '../services/api';
 import { FIXED_ASSETS, BANK_RECONCILIATION_ROWS } from '../data/mockData';
 import { DidacticBox } from '../components/DidacticBox';
 import {
-  FileDown,
   Calendar,
   CheckCircle2,
   Wallet,
   Landmark,
-  Plus,
-  BookMarked
+  BookMarked,
+  Loader2
 } from 'lucide-react';
 
 interface ActivosFijosViewProps {
@@ -18,360 +18,367 @@ interface ActivosFijosViewProps {
 
 export const ActivosFijosView: React.FC<ActivosFijosViewProps> = ({ currency }) => {
   const [subTab, setSubTab] = useState<'depreciacion' | 'conciliacion'>('depreciacion');
+  const [assets, setAssets] = useState<any[]>(FIXED_ASSETS);
+  const [cajaChica, setCajaChica] = useState<any>(null);
+  const [bankItems, setBankItems] = useState<any[]>(BANK_RECONCILIATION_ROWS);
+  const [, setLoading] = useState(true);
+  const [depreciating, setDepreciating] = useState(false);
+  const [depreciateMsg, setDepreciateMsg] = useState<string | null>(null);
+
   const symbol = currency === 'USD' ? '$' : 'Bs.';
   const multiplier = currency === 'USD' ? 1 : 52.5;
 
-  const formatMoney = (val: number) => {
+  const formatMoney = (val: number | undefined | null) => {
+    if (val === undefined || val === null) return '—';
     return `${symbol} ${(val * multiplier).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [assetsData, boxData, bankData] = await Promise.all([
+        api.activosFijos.getAll().catch(() => FIXED_ASSETS),
+        api.tesoreria.getCajaChica().catch(() => null),
+        api.tesoreria.getConciliacion().catch(() => BANK_RECONCILIATION_ROWS)
+      ]);
+
+      if (Array.isArray(assetsData)) setAssets(assetsData);
+      if (boxData) setCajaChica(boxData);
+      if (bankData) {
+        const rows = Array.isArray(bankData) ? bankData : (bankData.items || []);
+        if (rows.length > 0) setBankItems(rows);
+      }
+    } catch (err) {
+      console.warn('Error al cargar datos de activos y tesorería:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleDepreciate = async () => {
+    try {
+      setDepreciating(true);
+      setDepreciateMsg(null);
+      const res = await api.activosFijos.depreciarPeriodo();
+      setDepreciateMsg(`¡Depreciación calculada! Asiento #${res.journal_entry_number} generado automáticamente en el Libro Diario.`);
+      await loadData();
+      setTimeout(() => setDepreciateMsg(null), 5000);
+    } catch (err: any) {
+      setDepreciateMsg(err.response?.data?.detail || 'Error al ejecutar la depreciación mensual.');
+    } finally {
+      setDepreciating(false);
+    }
+  };
+
+  const handleToggleReconcile = async (itemId: number, currentStatus: boolean) => {
+    try {
+      await api.tesoreria.reconcileItem(itemId, !currentStatus);
+      setBankItems((prev) =>
+        prev.map((item) => (item.id === itemId ? { ...item, is_matched: !currentStatus } : item))
+      );
+    } catch (err) {
+      console.warn('Error al conciliar partida:', err);
+    }
+  };
+
+  const totalCosto = assets.reduce((acc, a) => acc + (a.acquisition_cost ?? a.acquisitionCost ?? 0), 0);
+  const totalDepMensual = assets.reduce((acc, a) => acc + (a.monthly_depreciation ?? a.monthlyDepreciation ?? 0), 0);
+  const totalDepAcum = assets.reduce((acc, a) => acc + (a.accrued_depreciation ?? a.accruedDepreciation ?? 0), 0);
+  const totalVNL = totalCosto - totalDepAcum;
+
   return (
     <div className="max-w-6xl mx-auto py-2 space-y-6">
-      {/* Sub-tabs superiores */}
+      {/* Sub-tabs Superiores */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-fit border border-slate-200 overflow-x-auto">
+        <div className="flex items-center gap-1 bg-[#EDE6D8] p-1 rounded-xl w-full sm:w-fit border border-[#DFD5C3]">
           <button
             onClick={() => setSubTab('depreciacion')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
               subTab === 'depreciacion'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-700 hover:text-slate-950'
+                ? 'bg-[#FAF7F2] text-[#1E242B] font-bold shadow-2xs border border-[#E2D9C8]'
+                : 'text-[#5C626A] hover:text-[#1E242B] font-semibold hover:bg-[#EFE9DC]/60'
             }`}
           >
-            Depreciación de Activos
+            Activos Fijos & Depreciación (NIC 16)
           </button>
           <button
             onClick={() => setSubTab('conciliacion')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
               subTab === 'conciliacion'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-700 hover:text-slate-950'
+                ? 'bg-[#FAF7F2] text-[#1E242B] font-bold shadow-2xs border border-[#E2D9C8]'
+                : 'text-[#5C626A] hover:text-[#1E242B] font-semibold hover:bg-[#EFE9DC]/60'
             }`}
           >
             Conciliación Bancaria & Caja Chica
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-          <Calendar className="w-3.5 h-3.5" />
-          <span>Período Activo: Mayo 2024</span>
+        <div className="flex items-center gap-2 text-xs text-[#5C626A] font-medium">
+          <Calendar className="w-3.5 h-3.5 text-[#8C4A27]" />
+          <span>Período Operativo Activo</span>
         </div>
       </div>
 
       {subTab === 'depreciacion' ? (
         /* VISTA 1: DEPRECIACIÓN DE ACTIVOS FIJOS (NIC 16) */
         <div className="space-y-6">
-          {/* Cabecera */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-                Libro Auxiliar · NIC 16 / Propiedad, Planta y Equipo
+                Propiedades, Planta y Equipo · NIC 16
               </span>
-              <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
-                Activos Fijos & Conciliación
+              <h1 className="text-xl sm:text-2xl font-brand font-bold text-slate-950 mt-0.5">
+                Control de Activos Fijos y Depreciación
               </h1>
               <p className="text-xs text-slate-600 font-medium mt-1">
-                Control de propiedad, planta y equipo, cálculo de vida útil y depreciación acumulada sistemática.
+                Método de línea recta con reconocimiento sistemático del desgaste
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1.5 rounded-xl shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Cuentas Reguladoras Conciliadas</span>
-            </div>
+            <button
+              onClick={handleDepreciate}
+              disabled={depreciating}
+              className="px-4 py-2 bg-[#1F5E4B] hover:bg-[#184B3C] disabled:bg-[#DCD2C2] text-[#FAF7F2] rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs border border-[#184B3C]/30 transition-all cursor-pointer"
+            >
+              {depreciating ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Depreciando y Asentando...</span>
+                </>
+              ) : (
+                <>
+                  <BookMarked className="w-3.5 h-3.5" />
+                  <span>Generar Asiento Mensual de Depreciación</span>
+                </>
+              )}
+            </button>
           </div>
 
-          {/* 3 Tarjetas KPI Métricas */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Costo Adquisición Total
+          {depreciateMsg && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <span>{depreciateMsg}</span>
+            </div>
+          )}
+
+          {/* Tarjetas KPI de Activos */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                Costo Histórico Total
+              </span>
+              <div className="text-xl font-bold font-mono text-slate-900 mt-1">
+                {formatMoney(totalCosto)}
               </div>
-              <div className="text-2xl font-bold text-slate-900 num-font mt-1">
-                {formatMoney(87400.00)}
-              </div>
-              <div className="text-xs text-slate-400 mt-2">Valor histórico registrado en libros contables</div>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                Depreciación Mensual (Gasto)
+              </span>
+              <div className="text-xl font-bold font-mono text-amber-700 mt-1">
+                {formatMoney(totalDepMensual)}
+              </div>
+            </div>
+
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                 Depreciación Acumulada
-              </div>
-              <div className="text-2xl font-bold text-slate-900 num-font mt-1 flex items-baseline gap-2">
-                <span>{formatMoney(28950.00)}</span>
-                <span className="text-xs font-normal text-slate-400">33.1% del valor total</span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
-                <div className="bg-slate-900 h-1.5 rounded-full" style={{ width: '33.1%' }}></div>
+              </span>
+              <div className="text-xl font-bold font-mono text-rose-700 mt-1">
+                {formatMoney(totalDepAcum)}
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                 Valor Neto en Libros (VNL)
-              </div>
-              <div className="text-2xl font-bold text-slate-900 num-font mt-1">
-                {formatMoney(58450.00)}
-              </div>
-              <div className="text-xs text-emerald-700 mt-2 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Valor balance en regla y conciliado</span>
+              </span>
+              <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
+                {formatMoney(totalVNL)}
               </div>
             </div>
           </div>
 
-          {/* Tabla de Cédula de Activos */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
+          {/* Tabla de Activos Fijos */}
+          <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs min-w-[650px]">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200/70 text-[11px] font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/50">
-                    <th className="py-3 px-5">Activo / Especificación</th>
-                    <th className="py-3 px-4 text-right">Costo Adquisición</th>
-                    <th className="py-3 px-4 w-44">Vida Útil Consumida</th>
-                    <th className="py-3 px-4 text-right">Dep. Mensual</th>
-                    <th className="py-3 px-4 text-right">Dep. Acumulada</th>
-                    <th className="py-3 px-5 text-right">Valor en Libros</th>
+                  <tr className="border-b border-[#E2D9C8] bg-[#F2ECE1]/60 text-[#5C626A] font-bold text-[11px] uppercase tracking-wider">
+                    <th className="py-3 px-4">Bien / Descripción</th>
+                    <th className="py-3 px-4 w-28">Código Cta.</th>
+                    <th className="py-3 px-4 w-28 text-right">Costo Histórico</th>
+                    <th className="py-3 px-4 w-24 text-center">Vida Útil</th>
+                    <th className="py-3 px-4 w-28 text-right">Deprec. Mensual</th>
+                    <th className="py-3 px-4 w-28 text-right">Deprec. Acum.</th>
+                    <th className="py-3 px-4 w-28 text-right">Valor Neto (VNL)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {FIXED_ASSETS.map((asset) => {
-                    const percent = Math.round((asset.consumedMonths / asset.totalMonths) * 100);
+                  {assets.map((a: any) => {
+                    const cost = a.acquisition_cost ?? a.acquisitionCost ?? 0;
+                    const depAc = a.accrued_depreciation ?? a.accruedDepreciation ?? 0;
+                    const depMen = a.monthly_depreciation ?? a.monthlyDepreciation ?? 0;
+                    const vnl = cost - depAc;
+                    const consMonths = a.consumed_months ?? a.consumedMonths ?? 0;
+                    const totMonths = a.total_months ?? a.totalMonths ?? 60;
+
                     return (
-                      <tr key={asset.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-3.5 px-5">
-                          <div className="font-semibold text-slate-900">{asset.name}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">
-                            <span className="font-mono text-slate-600">{asset.accountCode}</span> · {asset.specification}
-                          </div>
+                      <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900">{a.name}</div>
+                          <div className="text-[11px] text-slate-500">{a.specification}</div>
                         </td>
-
-                        <td className="py-3.5 px-4 text-right font-medium text-slate-800 num-font">
-                          {formatMoney(asset.acquisitionCost)}
+                        <td className="py-3 px-4 font-mono text-slate-600">{a.account_code || a.accountCode}</td>
+                        <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900">
+                          {formatMoney(cost)}
                         </td>
-
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1 num-font">
-                            <span>{asset.consumedMonths} / {asset.totalMonths} meses</span>
-                            <span className="font-semibold text-slate-800">{percent}%</span>
-                          </div>
-                          <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                            <div className="bg-slate-900 h-1.5 rounded-full" style={{ width: `${percent}%` }}></div>
-                          </div>
+                        <td className="py-3 px-4 text-center font-mono text-slate-700">
+                          {consMonths} / {totMonths} m
                         </td>
-
-                        <td className="py-3.5 px-4 text-right text-slate-600 num-font">
-                          {formatMoney(asset.monthlyDepreciation)}/m
+                        <td className="py-3 px-4 text-right font-mono text-amber-700 font-medium">
+                          {formatMoney(depMen)}
                         </td>
-
-                        <td className="py-3.5 px-4 text-right font-semibold text-slate-900 num-font">
-                          {formatMoney(asset.accruedDepreciation)}
+                        <td className="py-3 px-4 text-right font-mono text-rose-700 font-semibold">
+                          {formatMoney(depAc)}
                         </td>
-
-                        <td className="py-3.5 px-5 text-right font-bold text-slate-900 num-font">
-                          {formatMoney(asset.netBookValue)}
+                        <td className="py-3 px-4 text-right font-mono font-bold text-emerald-800">
+                          {formatMoney(vnl)}
                         </td>
                       </tr>
                     );
                   })}
-
-                  {/* Totales Cédula */}
-                  <tr className="bg-slate-50/80 font-semibold border-t-2 border-slate-200">
-                    <td className="py-3.5 px-5 uppercase text-[11px] text-slate-700">
-                      Totales Cédula Activos Fijos
-                    </td>
-                    <td className="py-3.5 px-4 text-right num-font font-bold text-slate-900">
-                      {formatMoney(87400.00)}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500 font-normal">
-                      4 activos en explotación
-                    </td>
-                    <td className="py-3.5 px-4 text-right num-font text-slate-700">
-                      {formatMoney(1185.00)}/m
-                    </td>
-                    <td className="py-3.5 px-4 text-right num-font font-bold text-slate-900">
-                      {formatMoney(28950.00)}
-                    </td>
-                    <td className="py-3.5 px-5 text-right num-font font-bold text-slate-900">
-                      {formatMoney(58450.00)}
-                    </td>
-                  </tr>
                 </tbody>
               </table>
-            </div>
-
-            {/* Barra de Acciones */}
-            <div className="p-4 bg-slate-50/50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-              <span className="text-slate-400">
-                Último devengo registrado: Cierre Mensual Anterior
-              </span>
-              <div className="flex items-center gap-2">
-                <button className="px-3.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-2xs transition-colors">
-                  <FileDown className="w-3.5 h-3.5" />
-                  <span>Exportar Cédula (PDF / CSV)</span>
-                </button>
-                <button className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors">
-                  <BookMarked className="w-3.5 h-3.5" />
-                  <span>Asentar Depreciación del Período</span>
-                </button>
-              </div>
             </div>
           </div>
 
           <DidacticBox
-            title="Fundamento Didáctico: Método de Línea Recta (NIC 16)"
-            description="La depreciación distribuye el costo menos el valor residual de manera uniforme durante la vida útil del activo, acreditando la cuenta reguladora 'Depreciación Acumulada' para reflejar el desgaste sin alterar el costo histórico. En el balance general, este saldo contra-activo reduce directamente la propiedad, planta y equipo para mostrar con veracidad el Valor Neto en Libros."
+            title="Normativa Didáctica NIC 16: Depreciación Lineal"
+            tag="Invariante de Valor"
+            description="La depreciación en línea recta distribuye uniformemente el costo del bien a lo largo de su vida útil estimada. Cada generación de depreciación debita la cuenta de resultado Gasto de Depreciación (5.2) y acredita la cuenta complementaria reguladora Depreciación Acumulada (1.2.01.02/04), restando en el Balance General."
           />
         </div>
       ) : (
-        /* VISTA 2: CONCILIACIÓN BANCARIA & CAJA CHICA (NIC 7) */
+        /* VISTA 2: TESORERÍA, CONCILIACIÓN BANCARIA Y CAJA CHICA */
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-                Control de Disponibilidades · Efectivo y Equivalentes (NIC 7)
+                Tesorería · Control de Disponibilidades
               </span>
-              <h1 className="text-xl sm:text-2xl font-brand font-bold tracking-wide text-slate-950 mt-0.5">
-                Conciliación Bancaria & Caja Chica
+              <h1 className="text-xl sm:text-2xl font-brand font-bold text-slate-950 mt-0.5">
+                Conciliación Bancaria y Caja Chica
               </h1>
               <p className="text-xs text-slate-600 font-medium mt-1">
-                Verificación de saldos bancarios y custodia de fondo fijo para operaciones menores.
+                Cuadre de extracto bancario con libro mayor y arqueo de fondo fijo
               </p>
             </div>
+          </div>
 
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1.5 rounded-xl shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Saldo Conciliado (Diferencia: $0.00)</span>
+          {/* Tarjetas de Tesorería */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <div className="flex items-center gap-2 text-slate-600 mb-1">
+                <Wallet className="w-4 h-4 text-[#8C4A27]" />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Fondo Fijo Caja Chica</span>
+              </div>
+              <div className="text-xl font-bold font-mono text-slate-950">
+                {formatMoney(cajaChica?.assigned_fund ?? 500.00)}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
+                <span>Efectivo: {formatMoney(cajaChica?.available_cash ?? 380.00)}</span>
+                <span>Vales: {formatMoney(cajaChica?.custody_vouchers ?? 120.00)}</span>
+              </div>
+            </div>
+
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <div className="flex items-center gap-2 text-slate-600 mb-1">
+                <Landmark className="w-4 h-4 text-emerald-600" />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Partidas Bancarias</span>
+              </div>
+              <div className="text-xl font-bold font-mono text-emerald-700">
+                {bankItems.filter((i) => i.is_matched).length} / {bankItems.length} Conciliadas
+              </div>
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                {bankItems.filter((i) => !i.is_matched).length} partidas pendientes en tránsito
+              </span>
+            </div>
+
+            <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl p-4 shadow-2xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                Estado de Conciliación
+              </span>
+              <div className="text-xl font-bold font-mono text-slate-900">
+                {bankItems.every((i) => i.is_matched) ? '100% Cuadrado' : 'Partidas en Revisión'}
+              </div>
+              <span className="text-[11px] text-emerald-700 font-medium mt-1 inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                Sincronización bancaria activa
+              </span>
             </div>
           </div>
 
-          {/* Tarjeta Fondo Fijo de Caja Chica */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-slate-600" />
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Fondo Fijo de Caja Chica — Cta. 1.1.01.01
-                </h3>
-              </div>
-              <p className="text-xs text-slate-500">
-                • Asignado: <strong className="text-slate-800 num-font">{formatMoney(500.00)}</strong> ·
-                Disponible: <strong className="text-emerald-700 num-font">{formatMoney(380.00)} (76%)</strong> ·
-                En custodia: <strong className="text-slate-800 num-font">{formatMoney(120.00)}</strong>
-              </p>
+          {/* Tabla de Conciliación Bancaria */}
+          <div className="bg-[#FAF7F2] border border-[#E2D9C8] rounded-2xl shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-[#E2D9C8] bg-[#F2ECE1]/60 flex items-center justify-between">
+              <h3 className="text-xs font-bold text-slate-900">
+                Extracto Bancario vs Libro Mayor (Banco Mercantil - Cta Cte)
+              </h3>
+              <span className="text-[10px] text-slate-500 font-mono">
+                Marca la casilla para conciliar cada movimiento
+              </span>
             </div>
 
-            <div className="flex items-center gap-4 w-full md:w-auto">
-              <div className="text-right hidden sm:block">
-                <div className="text-[11px] text-slate-400">Capacidad operativa</div>
-                <div className="text-xs font-bold text-slate-800 num-font">76.0% líquido</div>
-              </div>
-
-              <button className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Registrar Reembolso / Reposición</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Tabla Comparativa Lado a Lado (Extracto vs Libros) */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-              {/* Lado Izquierdo: Extracto Bancario */}
-              <div>
-                <div className="p-4 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Landmark className="w-4 h-4 text-slate-600" />
-                    <span className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
-                      Extracto Bancario (Banco Mercantil Cta. Cte. #9812)
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-900 num-font">
-                    Saldo extracto: {formatMoney(43750.00)}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-slate-100 text-xs">
-                  {BANK_RECONCILIATION_ROWS.map((row, idx) => (
-                    <div key={idx} className="p-3.5 flex items-center justify-between hover:bg-slate-50/60 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <span className="text-slate-400 num-font w-12">{row.date}</span>
-                        <span className="font-medium text-slate-800">{row.bankConcept}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`num-font font-semibold ${row.bankAmount > 0 ? 'text-emerald-700' : 'text-slate-800'}`}>
-                          {row.bankAmount > 0 ? '+' : ''}{formatMoney(row.bankAmount)}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/50 flex items-center gap-1">
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                          <span>{row.status}</span>
-                        </span>
-                      </div>
-                    </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold text-[10px] uppercase">
+                    <th className="py-2.5 px-4 w-12 text-center">Match</th>
+                    <th className="py-2.5 px-4 w-28">Fecha</th>
+                    <th className="py-2.5 px-4">Concepto / Partida</th>
+                    <th className="py-2.5 px-4 w-32 text-right">Monto</th>
+                    <th className="py-2.5 px-4 w-32 text-center">Estado</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {bankItems.map((item: any) => (
+                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-2.5 px-4 text-center">
+                        <input
+                          type="checkbox"
+                          checked={item.is_matched}
+                          onChange={() => handleToggleReconcile(item.id, item.is_matched)}
+                          className="rounded text-emerald-600 focus:ring-0 cursor-pointer w-4 h-4"
+                        />
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-slate-600">{item.date}</td>
+                      <td className="py-2.5 px-4 font-medium text-slate-800">{item.bank_concept || item.concept}</td>
+                      <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900">
+                        {formatMoney(item.bank_amount ?? item.amount)}
+                      </td>
+                      <td className="py-2.5 px-4 text-center">
+                        {item.is_matched ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Conciliado
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            En Tránsito
+                          </span>
+                        )}
+                      </td>
+                    </tr>
                   ))}
-                </div>
-              </div>
-
-              {/* Lado Derecho: Libros Contables */}
-              <div>
-                <div className="p-4 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <BookMarked className="w-4 h-4 text-slate-600" />
-                    <span className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
-                      Libros Contables (Cta. 1.1.01.02)
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-900 num-font">
-                    Saldo Mayor: {formatMoney(43750.00)}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-slate-100 text-xs">
-                  {BANK_RECONCILIATION_ROWS.map((row, idx) => (
-                    <div key={idx} className="p-3.5 flex items-center justify-between hover:bg-slate-50/60 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <span className="text-slate-400 num-font w-12">{row.date}</span>
-                        <span className="font-medium text-slate-800">{row.ledgerConcept}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`num-font font-semibold ${row.ledgerAmount > 0 ? 'text-emerald-700' : 'text-slate-800'}`}>
-                          {row.ledgerAmount > 0 ? '+' : ''}{formatMoney(row.ledgerAmount)}
-                        </span>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Barra Inferior de Estado de Conciliación */}
-            <div className="p-4 bg-slate-50/70 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-              <div className="flex items-center gap-2 text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>
-                  <strong>Partidas Conciliadas al 100%</strong> · Saldo Banco: {formatMoney(43750.00)} | Saldo Libros: {formatMoney(43750.00)}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <div className="text-xs">
-                  <span className="text-slate-400 uppercase text-[10px] tracking-wider block">Diferencia Neta</span>
-                  <span className="font-bold text-emerald-700 num-font text-sm">$0.00</span>
-                </div>
-
-                <button className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors">
-                  <FileDown className="w-3.5 h-3.5" />
-                  <span>Exportar Cédula de Conciliación (PDF)</span>
-                </button>
-              </div>
+                </tbody>
+              </table>
             </div>
           </div>
-
-          <DidacticBox
-            title="Fundamento Didáctico: La Conciliación Bancaria no es un Asiento"
-            description="La conciliación es un instrumento de control interno extracontable. Solo las partidas originadas por el banco y no registradas previamente en la entidad (como comisiones bancarias o transferencias no notificadas) requieren la emisión de un Asiento de Diario en el Libro Diario."
-          />
         </div>
       )}
     </div>

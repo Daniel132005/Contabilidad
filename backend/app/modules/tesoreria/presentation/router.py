@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from app.core.database import get_db
+from app.core.logger import logger
 from app.modules.contabilidad.infrastructure.orm_models import (
     PettyCashModel,
     BankReconciliationItemModel
@@ -43,6 +44,7 @@ def reconcile_bank_item(payload: MatchReconciliationRequest, db: Session = Depen
     item.is_matched = payload.is_matched
     item.status = "Pareado" if payload.is_matched else "Pendiente de conciliación"
     db.commit()
+    logger.info(f"🏦 [TESORERÍA] Partida #{item.id} ('{item.bank_concept}') actualizada -> {item.status}")
     return {"status": "success", "item_id": item.id, "current_status": item.status}
 
 @router.get("/bancos/conciliacion")

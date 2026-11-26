@@ -22,21 +22,32 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./backend/contabilidad.db")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# Configuración de Engine según motor (SQLite vs PostgreSQL/Neon)
+# Configuración de Engine según motor (SQLite vs PostgreSQL/Neon con fallback)
 if DATABASE_URL.startswith("sqlite"):
     engine = create_engine(
         DATABASE_URL,
         connect_args={"check_same_thread": False}
     )
 else:
-    # Optimización para Neon PostgreSQL Serverless (Pooler / PgBouncer)
-    engine = create_engine(
-        DATABASE_URL,
-        pool_pre_ping=True,
-        pool_recycle=300,
-        pool_size=10,
-        max_overflow=20
-    )
+    # Intento de conexión a PostgreSQL con fallback a SQLite local si no hay red
+    try:
+        temp_engine = create_engine(
+            DATABASE_URL,
+            pool_pre_ping=True,
+            pool_recycle=300,
+            pool_size=10,
+            max_overflow=20
+        )
+        with temp_engine.connect() as conn:
+            pass
+        engine = temp_engine
+    except Exception as e:
+        sqlite_path = Path(__file__).resolve().parent.parent.parent / "contabilidad.db"
+        DATABASE_URL = f"sqlite:///{sqlite_path}"
+        engine = create_engine(
+            DATABASE_URL,
+            connect_args={"check_same_thread": False}
+        )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

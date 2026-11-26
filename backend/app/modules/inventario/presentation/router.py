@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.core.database import get_db
+from app.core.logger import logger
 from app.modules.contabilidad.infrastructure.orm_models import (
     ArticleModel,
     KardexMovementModel,
@@ -57,6 +58,7 @@ def get_kardex(
         raise HTTPException(status_code=404, detail="Artículo no encontrado")
 
     active_method = metodo or article.valuation_method
+    logger.info(f"🔍 [KARDEX] Valuación consultada: '{article.name}' (SKU: {article.sku}) | Método: {active_method.value}")
     movements = db.query(KardexMovementModel).\
         filter(KardexMovementModel.article_id == article_id).\
         order_by(KardexMovementModel.movement_date.asc(), KardexMovementModel.id.asc()).all()
@@ -241,4 +243,8 @@ def create_inventory_movement(payload: MovementCreateRequest, db: Session = Depe
         mov.journal_entry_id = asiento.id
 
     db.commit()
+    logger.info(
+        f"📦 [KARDEX] Movimiento '{payload.movement_type.value}' registrado: {qty} unids x ${cost} "
+        f"| Asiento #{asiento.entry_number} autogenerado en Diario | Nuevo Stock: {new_stock}"
+    )
     return {"status": "success", "movement_id": mov.id, "new_stock": float(new_stock)}

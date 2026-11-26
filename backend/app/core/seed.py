@@ -12,8 +12,10 @@ from app.modules.contabilidad.infrastructure.orm_models import (
     ValuationMethodEnum,
     FixedAssetModel,
     PettyCashModel,
-    BankReconciliationItemModel
+    BankReconciliationItemModel,
+    UserModel
 )
+import hashlib
 
 def run_seed(db: Session):
     # 1. Seed Plan de Cuentas si está vacío
@@ -187,4 +189,38 @@ def run_seed(db: Session):
                 status=st,
                 is_matched=mt
             ))
+        db.commit()
+
+    # 6. Seed Usuarios para Control de Acceso y Roles (Docente vs Estudiante)
+    if db.query(UserModel).count() == 0:
+        def h_pass(p: str) -> str:
+            return hashlib.sha256(p.strip().encode("utf-8")).hexdigest()
+
+        demo_users = [
+            UserModel(
+                email="profesor.curvelo@usm.edu.ve",
+                password_hash=h_pass("docente2026"),
+                full_name="Prof. Tommy Curvelo",
+                ci="V-12.345.678",
+                role="DOCENTE",
+                is_active=True
+            ),
+            UserModel(
+                email="daniel.castellano@usm.edu.ve",
+                password_hash=h_pass("estudiante2026"),
+                full_name="Daniel Castellano",
+                ci="30.719.731",
+                role="ESTUDIANTE",
+                is_active=True
+            ),
+            UserModel(
+                email="samuel.kostko@usm.edu.ve",
+                password_hash=h_pass("estudiante2026"),
+                full_name="Samuel Kostko",
+                ci="30.547.862",
+                role="ESTUDIANTE",
+                is_active=True
+            )
+        ]
+        db.add_all(demo_users)
         db.commit()

@@ -10,6 +10,7 @@ import csv
 
 from app.core.database import get_db
 from app.core.exceptions import DomainException
+from app.core.logger import logger
 from app.modules.contabilidad.domain.enums import AccountType, AccountNature, EntryStatus
 from app.modules.contabilidad.domain.models import Account, JournalEntry, JournalEntryLine
 from app.modules.contabilidad.infrastructure.orm_models import (
@@ -156,6 +157,7 @@ async def bulk_upload_accounts(file: UploadFile = File(...), db: Session = Depen
     else:
         raise HTTPException(status_code=400, detail="Formato de archivo no compatible. Use .csv o .xlsx")
 
+    logger.info(f"📂 [CARGA MASIVA] Archivo '{filename}' procesado: {created_count} cuentas agregadas.")
     return {"status": "success", "imported_accounts": created_count}
 
 # 4. GET /api/asientos
@@ -218,6 +220,7 @@ def create_journal_entry(payload: CreateEntryRequest, db: Session = Depends(get_
     try:
         domain_entry.validate_invariants()
     except DomainException as e:
+        logger.warning(f"⚠️ [ASIENTO RECHAZADO] Falla en partida doble o invariante: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
     db_entry = JournalEntryModel(
@@ -241,6 +244,10 @@ def create_journal_entry(payload: CreateEntryRequest, db: Session = Depends(get_
         db.add(db_line)
 
     db.commit()
+    logger.info(
+        f"📗 [ASIENTO #{db_entry.entry_number}] Registrado exitosamente | Fecha: {db_entry.entry_date} "
+        f"| Monto: ${domain_entry.total_debit} | {len(domain_entry.lines)} partidas | ✅ Partida Doble OK"
+    )
     return {"status": "success", "entry_number": db_entry.entry_number, "id": db_entry.id}
 
 # 6. GET /api/asientos/{id}

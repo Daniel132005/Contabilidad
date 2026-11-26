@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagramas de Flujo de Proceso — SUMMA (Simulador Contable Integrado)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --primary: #1E242B;
+      --secondary: #1F5E4B;
+      --accent-doc: #8C4A27;
+      --bg: #F2ECE1;
+      --card-bg: #FAF7F2;
+      --border: #E2D9C8;
+      --text: #1E242B;
+      --muted: #5C626A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      background: var(--card-bg);
+      padding: 20px 28px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(30, 36, 43, 0.04);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .header-info h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+    }
+
+    .header-info p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-info .meta {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .meta span strong {
+      color: var(--primary);
+    }
+
+    .btn-print {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #FAF7F2;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .btn-print:hover {
+      background: #2B333D;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: #EAE2D5;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #DFD6C7;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--card-bg);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(30, 36, 43, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    /* Card */
+    .diagram-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 4px 24px rgba(30, 36, 43, 0.05);
+      position: absolute;
+      left: -99999px;
+      top: 0;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .diagram-card.active {
+      position: static;
+      left: auto;
+      top: auto;
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      height: auto;
+      overflow: visible;
+    }
+
+    .diagram-title {
+      font-family: 'Cinzel', serif;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      text-align: center;
+      margin-bottom: 3px;
+    }
+
+    .diagram-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    /* 3-Column Parallel Grid */
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .macro-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .macro-column {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+    }
+
+    .col-badge {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      padding: 6px 12px;
+      background: #F2ECE1;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .export-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-export {
+      padding: 6px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #FAF7F2;
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-export:hover {
+      background: #F2ECE1;
+      border-color: #D2C6B2;
+    }
+
+    .btn-export.primary {
+      background: var(--primary);
+      color: #FAF7F2;
+      border-color: var(--primary);
+    }
+
+    .btn-export.primary:hover {
+      background: #2B333D;
+    }
+
+    /* Crisp SVG styling */
+    .mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .mermaid svg .node rect,
+    .mermaid svg .node circle,
+    .mermaid svg .node ellipse,
+    .mermaid svg .node polygon,
+    .mermaid svg .node path {
+      stroke: #1E242B !important;
+      stroke-width: 1.8px !important;
+    }
+
+    .mermaid svg .edgePath path {
+      stroke: #1E242B !important;
+      stroke-width: 1.8px !important;
+    }
+
+    .mermaid svg .marker {
+      fill: #1E242B !important;
+      stroke: #1E242B !important;
+    }
+
+    .mermaid svg .node .label {
+      font-weight: 600 !important;
+      color: #1E242B !important;
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        background: white;
+      }
+      header, .tabs, .btn-print, footer, .export-bar {
+        display: none !important;
+      }
+      .diagram-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        visibility: visible !important;
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .macro-grid {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-info">
+        <h1>SUMMA — Simulador Contable y Partida Doble Integrada</h1>
+        <p>Universidad Santa María (USM) • Escuela de Ingeniería de Sistemas • Cátedra: Sistemas de Información I</p>
+        <div class="meta">
+          <span><strong>Proyecto:</strong> Sistema de Simulación Contable Integrada con Inventario, Activos Fijos y Conciliación</span>
+          <span><strong>Autores:</strong> Daniel Castellano (C.I. 30.719.731) y Samuel Kostko (C.I. 30.547.862)</span>
+          <span><strong>Tutor:</strong> Prof. Tommy Curvelo</span>
+        </div>
+      </div>
+      <button onclick="window.print()" class="btn-print">🖨️ Imprimir / Guardar en PDF</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(0)">1. Macroproceso General</button>
+      <button class="tab-btn" onclick="switchTab(1)">2. Autenticación & Registro (RBAC)</button>
+      <button class="tab-btn" onclick="switchTab(2)">3. Evaluación Docente & Rúbrica</button>
+      <button class="tab-btn" onclick="switchTab(3)">4. Partida Doble</button>
+      <button class="tab-btn" onclick="switchTab(4)">5. Inventarios (NIC 2)</button>
+      <button class="tab-btn" onclick="switchTab(5)">6. Activos Fijos (NIC 16)</button>
+      <button class="tab-btn" onclick="switchTab(6)">7. Tesorería & Conciliación (NIC 7)</button>
+    </div>
+
+    <!-- TAB 1: MACROPROCESO (3 COLUMNAS NIVELADAS Y ACTUALIZADAS) -->
+    <div class="diagram-card active" id="tab-0">
+      <div class="diagram-title">Diagrama del Macroproceso General del Simulador Contable</div>
+      <div class="diagram-subtitle">Formato sintético de 3 columnas paralelas con conectores A y B (Norma ISO 5807)</div>
+      
+      <div class="macro-grid">
+        <!-- COLUMNA 1 -->
+        <div class="macro-column">
+          <div class="col-badge">Columna 1: Autenticación, Apertura y Diario</div>
+          <div class="export-bar">
+            <button class="btn-export primary" onclick="exportDiagram('#col-1-diag', 'Grafico_1_Columna1_Apertura_y_Diario', 'png')">📥 PNG HD</button>
+            <button class="btn-export" onclick="exportDiagram('#col-1-diag', 'Grafico_1_Columna1_Apertura_y_Diario', 'svg')">📐 SVG</button>
+          </div>
+          <div class="mermaid" id="col-1-diag">
+flowchart TD
+    Inicio(["Inicio"]) --> Auth["Autenticación y Registro:<br/>1-Clic, Credenciales o Clave Cátedra"]
+    Auth --> Rol{"¿Rol asignado?"}
+    Rol -- "DOCENTE" --> Prof["Profesor: Acceso a Auditoría,<br/>Rúbrica y Soluciones Maestras"]
+    Rol -- "ESTUDIANTE" --> Entorno["Estudiante: Carga catálogo de cuentas<br/>(Jerarquía o Carga Masiva)"]
+    Prof --> Entorno
+    Entorno --> Redacta["Estudiante: Registra asiento<br/>en Libro Diario"]
+    
+    Redacta --> Cuadra{"¿Partida Doble<br/>cuadrada?"}
+    Cuadra -- "No" --> Alerta[/"Sistema: Bloqueo transaccional<br/>y aviso didáctico"/]
+    Alerta --> Redacta
+    
+    Cuadra -- "Sí" --> Guardar["Consignar asiento con<br/>timestamp en Base de Datos"]
+    Guardar --> ConnA1(( A ))
+          </div>
+        </div>
+
+        <!-- COLUMNA 2 (CON BUCLE MULTI-MODULO) -->
+        <div class="macro-column">
+          <div class="col-badge">Columna 2: Módulos Auxiliares Integrados</div>
+          <div class="export-bar">
+            <button class="btn-export primary" onclick="exportDiagram('#col-2-diag', 'Grafico_2_Columna2_Modulos_Auxiliares', 'png')">📥 PNG HD</button>
+            <button class="btn-export" onclick="exportDiagram('#col-2-diag', 'Grafico_2_Columna2_Modulos_Auxiliares', 'svg')">📐 SVG</button>
+          </div>
+          <div class="mermaid" id="col-2-diag">
+flowchart TD
+    ConnA2(( A )) --> Sel["Estudiante: Selecciona<br/>módulo auxiliar"]
+    Sel --> Tipo{"¿Módulo<br/>a operar?"}
+    
+    Tipo -- "Inventario" --> Kardex["Kardex NIC 2 (PEPS/UEPS):<br/>Valuar capas y costo ventas"]
+    Tipo -- "Activos" --> Activos["Activos Fijos NIC 16:<br/>Depreciación en línea recta"]
+    Tipo -- "Tesorería" --> Tesoro["Tesorería NIC 7:<br/>Arqueo y conciliación bancaria"]
+    
+    Kardex --> Auto["Sistema: Autogeneración<br/>de asientos de ajuste"]
+    Activos --> Auto
+    Tesoro --> Auto
+    
+    Auto --> Otro{"¿Operar<br/>otro módulo?"}
+    Otro -- "Sí" --> Sel
+    Otro -- "No" --> ConnB1(( B ))
+          </div>
+        </div>
+
+        <!-- COLUMNA 3 -->
+        <div class="macro-column">
+          <div class="col-badge">Columna 3: Cierre y Auditoría Pedagógica</div>
+          <div class="export-bar">
+            <button class="btn-export primary" onclick="exportDiagram('#col-3-diag', 'Grafico_3_Columna3_Cierre_y_Evaluacion', 'png')">📥 PNG HD</button>
+            <button class="btn-export" onclick="exportDiagram('#col-3-diag', 'Grafico_3_Columna3_Cierre_y_Evaluacion', 'svg')">📐 SVG</button>
+          </div>
+          <div class="mermaid" id="col-3-diag">
+flowchart TD
+    ConnB2(( B )) --> Mayoriza["Sistema: Mayorización en tiempo real<br/>(Libro Mayor)"]
+    Mayoriza --> Balanza["Generar Balanza de Comprobación<br/>(Sumas y Saldos)"]
+    Balanza --> Cierre["Consolidar Estados Financieros<br/>básicos y Cierre"]
+    Cierre --> Exporta["Exportar reportes oficiales<br/>en Excel (.xlsx) y PDF (.pdf)"]
+    Exporta --> Evalua["Módulo de Evaluación Docente:<br/>Cruce con Solución Modelo (Deltas Δ)"]
+    Evalua --> Calif["Rúbrica Automatizada sobre 20 pts<br/>y retroalimentación formativa"]
+    Calif --> Fin(["Fin: Archivo del caso práctico"])
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AUTENTICACIÓN Y REGISTRO (RBAC) (NUEVO DIAGRAMA SOLICITADO) -->
+    <div class="diagram-card" id="tab-1">
+      <div class="diagram-title">Subproceso: Autenticación, Registro y Control de Acceso por Roles (RBAC)</div>
+      <div class="diagram-subtitle">Gestión de sesiones locales, acceso rápido para defensas y protección de docentes mediante Clave de Cátedra</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-auth-diag', 'Grafico_Autenticacion_y_Registro_RBAC', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-auth-diag', 'Grafico_Autenticacion_y_Registro_RBAC', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-auth-diag">
+flowchart TD
+    InicioAuth(["Inicio: Acceso al Sistema"]) --> VistaLogin["Pantalla de Acceso SUMMA<br/>(Diseño Editorial en Marfil #FAF7F2)"]
+    VistaLogin --> SelAccion{"¿Modalidad de Acceso?"}
+    
+    %% ACCESO RAPIDO
+    SelAccion -- "Acceso Rápido (1-Clic)" --> ClickRol{"Selección de Botón"}
+    ClickRol -- "Docente" --> AsignaDoc["POST /api/auth/quick-login<br/>{ role: 'DOCENTE' }"]
+    ClickRol -- "Estudiante" --> AsignaEst["POST /api/auth/quick-login<br/>{ role: 'ESTUDIANTE' }"]
+    
+    %% INGRESO TRADICIONAL
+    SelAccion -- "Ingreso Tradicional" --> InputCred["Ingresar Correo Institucional USM<br/>y Contraseña"]
+    InputCred --> PostLogin["POST /api/auth/login"]
+    PostLogin --> ValidaPass{"¿Hash SHA-256 coincide<br/>con registro en Base de Datos?"}
+    ValidaPass -- "No" --> ErrorLogin[/"Error 401: Credenciales inválidas"/]
+    ErrorLogin --> InputCred
+    ValidaPass -- "Sí" --> CargaUser["Obtener objeto usuario y rol activo"]
+    
+    %% REGISTRO DE USUARIOS
+    SelAccion -- "Crear Nuevo Usuario" --> FormReg["Ingresar Nombre Completo, C.I.,<br/>Correo y Contraseña"]
+    FormReg --> SelRolReg{"¿Rol solicitado?"}
+    
+    SelRolReg -- "Estudiante" --> PostRegEst["POST /api/auth/register<br/>{ role: 'ESTUDIANTE' }"]
+    
+    SelRolReg -- "Docente" --> MuestraCampoClave["Desplegar campo de seguridad obligatorio:<br/>'Código de Autorización de Cátedra'"]
+    MuestraCampoClave --> IngresaClave["Ingresar clave institucional de cátedra"]
+    IngresaClave --> ValidaClave{"¿teacher_code == TEACHER_SECRET_CODE?<br/>('USM-DOCENTE-2026')"}
+    ValidaClave -- "No" --> BloqueoDocente[/"Error 403 Forbidden:<br/>Acceso restringido a personal docente"/]
+    BloqueoDocente --> MuestraCampoClave
+    ValidaClave -- "Sí" --> PostRegDoc["POST /api/auth/register<br/>{ role: 'DOCENTE', teacher_code: ... }"]
+    
+    PostRegEst --> InsercionDB["Guardar nuevo usuario en Base de Datos<br/>(PostgreSQL Serverless / SQLite)"]
+    PostRegDoc --> InsercionDB
+    InsercionDB --> CargaUser
+    
+    %% SESION Y VISTAS
+    AsignaDoc --> TokenSession["Generar Token de Sesión Local<br/>y persistir en localStorage"]
+    AsignaEst --> TokenSession
+    CargaUser --> TokenSession
+    
+    TokenSession --> EvaluaMenu{"¿Rol == 'DOCENTE'?"}
+    EvaluaMenu -- "Sí (Docente)" --> MenuCompleto["Activar Topbar Terracota (#8C4A27)<br/>Habilitar Auditoría Pedagógica y Soluciones Maestras"]
+    EvaluaMenu -- "No (Estudiante)" --> MenuEstudiante["Activar Topbar Verde Bosque (#1F5E4B)<br/>Ocultar evaluación y rúbrica para práctica del alumno"]
+    
+    MenuCompleto --> FinAuth(["Fin: Sesión Activa en SUMMA"])
+    MenuEstudiante --> FinAuth
+      </div>
+    </div>
+
+    <!-- TAB 3: AUDITORÍA PEDAGÓGICA Y RÚBRICA (NUEVO DIAGRAMA SOLICITADO) -->
+    <div class="diagram-card" id="tab-2">
+      <div class="diagram-title">Subproceso: Auditoría Pedagógica y Rúbrica de Evaluación Docente</div>
+      <div class="diagram-subtitle">Comparativa automática con Solución Modelo, cálculo de deltas (Δ) y rúbrica sobre 20 puntos</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-eval-diag', 'Grafico_Auditoria_Pedagogica_y_Rubrica', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-eval-diag', 'Grafico_Auditoria_Pedagogica_y_Rubrica', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-eval-diag">
+flowchart TD
+    InicioEval(["Inicio: Evaluación de Caso Práctico"]) --> DocenteEntra["Docente accede a vista:<br/>'Auditoría Pedagógica y Evaluación'"]
+    DocenteEntra --> PeticionAuditoria["Petición GET /api/evaluacion/auditoria"]
+    
+    PeticionAuditoria --> CargaDatosAlumno["Cargar estado de la base de datos:<br/>1. Asientos de Diario registrados<br/>2. Balanza de Comprobación generada<br/>3. Existencias en Kardex (NIC 2)<br/>4. Cédula de Activos Fijos (NIC 16)<br/>5. Conciliación Bancaria y Caja Chica (NIC 7)"]
+    
+    CargaDatosAlumno --> CruceModelo["Cruce analítico cuenta por cuenta<br/>contra la Solución Maestra (Benchmark)"]
+    CruceModelo --> CalcDelta["Calcular Delta por cuenta contable:<br/>Δ = | Saldo Estudiante - Saldo Solución Modelo |"]
+    
+    CalcDelta --> EvaluaRubrica["Evaluar Rúbrica Automatizada (Escala 0 a 20 pts):<br/>• Partida Doble Cuadrada: 4 pts<br/>• Balanza Cuadrada: 4 pts<br/>• Valuación Kardex NIC 2: 4 pts<br/>• Depreciación Activos NIC 16: 4 pts<br/>• Conciliación Bancaria NIC 7: 4 pts"]
+    
+    EvaluaRubrica --> TotalizaNota["Totalizar calificación final: Nota ∈ [0, 20] pts"]
+    TotalizaNota --> RenderizaVista["Renderizar en EvaluacionDocenteView.tsx:<br/>• Score Card con nota final sobre 20 pts<br/>• Barra de progreso porcentual por criterio<br/>• Tabla comparativa con semáforo de Deltas<br/>(Δ == 0 en verde, Δ > 0 en rojo)"]
+    
+    RenderizaVista --> EmiteRetroalimentacion["Docente genera informe de retroalimentación formativa"]
+    EmiteRetroalimentacion --> FinEval(["Fin: Ejercicio Académico Evaluado"])
+      </div>
+    </div>
+
+    <!-- TAB 4: PARTIDA DOBLE -->
+    <div class="diagram-card" id="tab-3">
+      <div class="diagram-title">Subproceso: Registro de Asiento y Partida Doble</div>
+      <div class="diagram-subtitle">Validación de cuentas imputables, Debe, Haber y balance estricto</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-partida-diag', 'Grafico_Subproceso_Partida_Doble', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-partida-diag', 'Grafico_Subproceso_Partida_Doble', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-partida-diag">
+flowchart TD
+    Inicio(["Inicio"]) --> Datos["Ingresar fecha, moneda y glosa del asiento"]
+    Datos --> Cuentas["Seleccionar cuentas imputables de detalle"]
+    Cuentas --> Montos["Registrar importes en columnas Debe y Haber"]
+    Montos --> Valida{"¿Partida Doble cuadrada?<br/>Total Debe igual a Total Haber"}
+    Valida -- "No" --> Aviso[/"Sistema: Bloqueo transaccional y aviso didáctico"/]
+    Aviso --> Montos
+    Valida -- "Sí" --> Guarda["Consignar asiento con timestamp en Base de Datos"]
+    Guarda --> Mayoriza["Actualizar saldos en Libro Mayor en tiempo real"]
+    Mayoriza --> Fin(["Fin: Asiento Registrado"])
+      </div>
+    </div>
+
+    <!-- TAB 5: INVENTARIOS -->
+    <div class="diagram-card" id="tab-4">
+      <div class="diagram-title">Subproceso: Kardex Permanente de Inventarios (NIC 2)</div>
+      <div class="diagram-subtitle">Valuación PEPS, UEPS, Promedio Ponderado y costo de ventas</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-kardex-diag', 'Grafico_Subproceso_Kardex_Inventarios', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-kardex-diag', 'Grafico_Subproceso_Kardex_Inventarios', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-kardex-diag">
+flowchart TD
+    Inicio(["Inicio"]) --> SelProd["Seleccionar producto y tipo de movimiento"]
+    SelProd --> TipoOpe{"¿Tipo de operacion?"}
+    
+    TipoOpe -- "Recepcion" --> Capa["Registrar unidades y costo unitario de compra"]
+    Capa --> AsientoEntrada["Autogenerar asiento: Inventario a Proveedores"]
+    AsientoEntrada --> ActualizaKardex["Actualizar capas de inventario y saldo total"]
+    
+    TipoOpe -- "Despacho" --> ValidaStock{"¿Hay existencias disponibles?"}
+    ValidaStock -- "No" --> ErrStock[/"Aviso didactico: Existencias insuficientes"/]
+    ErrStock --> SelProd
+    
+    ValidaStock -- "Si" --> MetodoValuacion["Consumir existencias segun PEPS, UEPS o Promedio"]
+    MetodoValuacion --> AsientoSalida["Autogenerar asiento: Costo de Ventas a Inventario"]
+    AsientoSalida --> ActualizaKardex
+    
+    ActualizaKardex --> Fin(["Fin: Movimiento de Kardex asentado"])
+      </div>
+    </div>
+
+    <!-- TAB 6: ACTIVOS FIJOS -->
+    <div class="diagram-card" id="tab-5">
+      <div class="diagram-title">Subproceso: Control de Activos Fijos y Depreciación (NIC 16)</div>
+      <div class="diagram-subtitle">Método en línea recta, valor residual y amortización periódica</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-activos-diag', 'Grafico_Subproceso_Activos_Fijos', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-activos-diag', 'Grafico_Subproceso_Activos_Fijos', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-activos-diag">
+flowchart TD
+    Inicio(["Inicio"]) --> TipoOpeAF{"¿Tipo de operacion con activo?"}
+    
+    TipoOpeAF -- "Incorporacion" --> Ficha["Registrar costo de adquisicion, vida util y valor residual"]
+    Ficha --> AsientoAlta["Autogenerar asiento: Activo Fijo contra Bancos o Cuentas por Pagar"]
+    AsientoAlta --> FichaTecnica["Crear ficha técnica del activo en el sistema"]
+    FichaTecnica --> FinAF(["Fin: Gestión de Activo Fijo Completada"])
+    
+    TipoOpeAF -- "Depreciacion" --> SelecPeriodo["Seleccionar periodo mensual a depreciar"]
+    SelecPeriodo --> Cuota["Calcular cuota mensual por metodo de linea recta"]
+    Cuota --> AsientoDeprec["Autogenerar asiento: Gasto Depreciacion contra Depreciacion Acumulada"]
+    AsientoDeprec --> ActualizaVNL["Actualizar Valor Neto en Libros y tabla de amortizacion"]
+    ActualizaVNL --> FinAF
+      </div>
+    </div>
+
+    <!-- TAB 7: TESORERÍA -->
+    <div class="diagram-card" id="tab-6">
+      <div class="diagram-title">Subproceso: Conciliación Bancaria y Caja Chica (NIC 7)</div>
+      <div class="diagram-subtitle">Punteo de extracto, partidas en tránsito, arqueo y reposición</div>
+      <div class="export-bar">
+        <button class="btn-export primary" onclick="exportDiagram('#tab-tesoro-diag', 'Grafico_Subproceso_Tesoreria_Conciliacion', 'png')">📥 Descargar PNG HD (300 DPI)</button>
+        <button class="btn-export" onclick="exportDiagram('#tab-tesoro-diag', 'Grafico_Subproceso_Tesoreria_Conciliacion', 'svg')">📐 Descargar SVG Vectorial</button>
+      </div>
+      <div class="mermaid" id="tab-tesoro-diag">
+flowchart TD
+    Inicio(["Inicio"]) --> SelModulo{"¿Gestion de tesoreria a realizar?"}
+    
+    SelModulo -- "Caja Chica" --> AperturaArqueo["Verificar fondo fijo asignado y registrar vales de gasto"]
+    AperturaArqueo --> CuadreCaja{"¿Comprobantes mas efectivo igual al fondo?"}
+    CuadreCaja -- "No" --> AlertaFondo[/"Sistema: Notificar faltante o sobrante de efectivo"/]
+    AlertaFondo --> AperturaArqueo
+    CuadreCaja -- "Si" --> Reposicion["Autogenerar asiento de reposicion de fondo contra Banco"]
+    Reposicion --> FinTes(["Fin: Gestión de Tesorería Completada"])
+    
+    SelModulo -- "Bancos" --> CargaExtracto["Cargar movimientos del extracto bancario mensual"]
+    CargaExtracto --> Pareo["Punteo interactivo: Extracto bancario contra Libro Mayor"]
+    Pareo --> IdentificaPartidas["Clasificar cheques en transito y notas bancarias"]
+    IdentificaPartidas --> AsientosAjuste["Autogenerar asientos de ajuste por comisiones e intereses"]
+    AsientosAjuste --> Cedula["Generar Cedula de Conciliacion Bancaria con saldo ajustado"]
+    Cedula --> FinTes
+      </div>
+    </div>
+
+    <footer>
+      Universidad Santa María • Facultad de Ingeniería y Arquitectura • Escuela de Ingeniería de Sistemas
+    </footer>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      themeVariables: {
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+        fontSize: '12px',
+        primaryColor: '#FFFFFF',
+        primaryBorderColor: '#1E242B',
+        primaryTextColor: '#1E242B',
+        lineColor: '#1E242B',
+        secondaryColor: '#F2ECE1',
+        tertiaryColor: '#FFFFFF'
+      },
+      flowchart: {
+        curve: 'stepAfter',
+        nodeSpacing: 18,
+        rankSpacing: 22,
+        useMaxWidth: false
+      }
+    });
+
+    function switchTab(index) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      document.querySelectorAll('.diagram-card').forEach((card, i) => {
+        card.classList.toggle('active', i === index);
+      });
+      // Re-trigger layout in case browser deferred unhidden SVG rendering
+      if (window.mermaid) {
+        window.mermaid.run();
+      }
+    }
+
+    function exportDiagram(containerSelector, filename, format = 'png') {
+      const container = document.querySelector(containerSelector);
+      if (!container) return;
+      const svg = container.querySelector('svg');
+      if (!svg) {
+        alert('El diagrama se está renderizando. Por favor intenta en un segundo.');
+        return;
+      }
+
+      const svgClone = svg.cloneNode(true);
+      svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+      const svgData = new XMLSerializer().serializeToString(svgClone);
+
+      if (format === 'svg') {
+        const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      // Render high-resolution PNG (3x = 300 DPI)
+      const scale = 3;
+      const bbox = svg.getBBox();
+      let width = (svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) ? svg.viewBox.baseVal.width : (bbox.width + 24);
+      let height = (svg.viewBox.baseVal && svg.viewBox.baseVal.height > 0) ? svg.viewBox.baseVal.height : (bbox.height + 24);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      const ctx = canvas.getContext('2d');
+
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = function() {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `${filename}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

@@ -129,10 +129,15 @@ Casos probados:
 
 ---
 
-## 📡 Catálogo de Endpoints API (18 Endpoints)
+## 📡 Catálogo de Endpoints API (23 Endpoints)
 
 | Módulo | Método | Endpoint | Descripción |
 | :--- | :---: | :--- | :--- |
+| **Autenticación & RBAC** | `POST` | `/api/auth/login` | Inicio de sesión con validación de hash SHA-256 |
+| | `POST` | `/api/auth/quick-login` | Acceso rápido en 1-Clic para defensas académicas |
+| | `POST` | `/api/auth/register` | Registro de usuarios (Docente protegido por clave de cátedra) |
+| | `GET` | `/api/auth/demo-users` | Listado de usuarios activos para verificación |
+| **Evaluación Pedagógica** | `GET` | `/api/evaluacion/auditoria` | Cruce con Solución Maestra ($\Delta$) y Rúbrica sobre 20 pts |
 | **Contabilidad Core** | `GET` | `/api/cuentas` | Listar catálogo de cuentas jerárquico |
 | | `POST` | `/api/cuentas` | Crear cuenta con validación de niveles y padre |
 | | `POST` | `/api/cuentas/carga-masiva` | Importación masiva desde archivos `.csv` o `.xlsx` |
@@ -152,6 +157,13 @@ Casos probados:
 | | `GET` | `/api/bancos/conciliacion` | Cédula de conciliación con extracto bancario |
 | **Exportación** | `GET` | `/api/exportar/excel/{tipo}` | Descargar archivo estructurado en Excel (`.xlsx`) |
 | | `GET` | `/api/exportar/pdf/{tipo}` | Descargar estado financiero en PDF (`.pdf`) |
+
+---
+
+## 📊 Diagramas de Flujo y Procesos
+
+La documentación gráfica y formal de los procesos del sistema se encuentra disponible en:
+* 📄 **[Diagramas de Proceso SUMMA (`docs/diagramas_proceso_summa.md`)](file:///home/danielcastellano/Desktop/contabilidad/docs/diagramas_proceso_summa.md)**: Incluye diagramas Mermaid del Macroproceso General en 3 fases, Autenticación y RBAC con Clave de Cátedra, Auditoría Pedagógica y Rúbricas sobre 20 pts, Asientos de Partida Doble, Kardex Multicapa (NIC 2), Depreciación Lineal (NIC 16) y Conciliación Bancaria (NIC 7).
 
 ---
 

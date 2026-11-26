@@ -4,7 +4,9 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-800 antialiased selection:bg-slate-900 selection:text-white;
+    background-color: #F2ECE1;
+    color: #1E242B;
+    @apply antialiased selection:bg-[#1E242B] selection:text-[#FAF7F2];
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 }
@@ -25,7 +27,7 @@
   font-feature-settings: "tnum" 1;
 }
 
-/* Custom subtle scrollbar */
+/* Custom subtle warm scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -34,9 +36,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #DFD5C3;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #C7BAA4;
 }
