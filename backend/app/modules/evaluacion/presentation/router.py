@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from decimal import Decimal
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 from app.core.database import get_db
 from app.core.logger import logger
@@ -14,7 +14,8 @@ from app.modules.contabilidad.infrastructure.orm_models import (
     FixedAssetModel,
     PettyCashModel,
     BankReconciliationItemModel,
-    AccountNature
+    AccountNature,
+    UserModel
 )
 
 router = APIRouter(prefix="/api/evaluacion", tags=["Evaluación Docente & Auditoría Pedagógica"])
@@ -38,13 +39,44 @@ MODEL_SOLUTION_BALANZA: Dict[str, Dict[str, Any]] = {
 }
 
 @router.get("/auditoria")
-def get_evaluacion_auditoria(db: Session = Depends(get_db)):
+def get_evaluacion_auditoria(db: Session = Depends(get_db), user_id: Optional[int] = Query(None)):
     """
-    Motor de Auditoría Pedagógica y Calificación Objetiva Automatizada.
+    Motor de Auditoría Pedagógica y Calificación Objetiva Automatizada Multi-Estudiante.
     Evalúa 5 dimensiones clave del ciclo contable y contrasta con la solución modelo.
+    Permite auditar a un estudiante específico o la sección completa.
     """
-    # 1. Auditoría de Asientos y Partida Doble
-    entries = db.query(JournalEntryModel).all()
+    # 0. Listar todos los estudiantes activos de la sección
+    students = db.query(UserModel).filter(
+        UserModel.role == "ESTUDIANTE",
+        UserModel.is_active == True
+    ).order_by(UserModel.id).all()
+
+    target_student = None
+    if user_id is not None:
+        target_student = next((s for s in students if s.id == user_id), None)
+    
+    if not target_student and students:
+        target_student = students[0]
+
+    # Lista limpia de estudiantes de la sección para el selector
+    lista_estudiantes = [
+        {
+            "id": s.id,
+            "full_name": s.full_name,
+            "ci": s.ci,
+            "email": s.email
+        }
+        for s in students
+    ]
+
+    # 1. Auditoría de Asientos y Partida Doble del estudiante seleccionado
+    if target_student:
+        entries = db.query(JournalEntryModel).filter(
+            (JournalEntryModel.user_id == None) | (JournalEntryModel.user_id == target_student.id)
+        ).all()
+    else:
+        entries = db.query(JournalEntryModel).all()
+
     total_entries = len(entries)
     balanced_entries = 0
     total_debe_asientos = Decimal("0.00")
@@ -68,11 +100,17 @@ def get_evaluacion_auditoria(db: Session = Depends(get_db)):
     tot_saldo_acreedor = Decimal("0.00")
     student_balances: Dict[str, float] = {}
 
+    entry_ids = [e.id for e in entries] if entries else []
+
     for acc in accounts:
-        debe = db.query(func.coalesce(func.sum(JournalEntryLineModel.debit), Decimal("0.00"))).\
-            filter(JournalEntryLineModel.account_id == acc.id).scalar()
-        haber = db.query(func.coalesce(func.sum(JournalEntryLineModel.credit), Decimal("0.00"))).\
-            filter(JournalEntryLineModel.account_id == acc.id).scalar()
+        if entry_ids:
+            debe = db.query(func.coalesce(func.sum(JournalEntryLineModel.debit), Decimal("0.00"))).\
+                filter(JournalEntryLineModel.account_id == acc.id, JournalEntryLineModel.entry_id.in_(entry_ids)).scalar()
+            haber = db.query(func.coalesce(func.sum(JournalEntryLineModel.credit), Decimal("0.00"))).\
+                filter(JournalEntryLineModel.account_id == acc.id, JournalEntryLineModel.entry_id.in_(entry_ids)).scalar()
+        else:
+            debe = Decimal("0.00")
+            haber = Decimal("0.00")
 
         if acc.nature == AccountNature.DEUDORA:
             saldo = float(debe - haber)
@@ -145,42 +183,47 @@ def get_evaluacion_auditoria(db: Session = Depends(get_db)):
 
     exactitud_score = (coincidencias_exactas / total_evaluadas * 100.0) if total_evaluadas > 0 else 0.0
 
-    # Rúbrica Ponderada sobre 20 Puntos (Escala USM)
+    # Rúbrica Ponderada sobre 20 Puntos (Escala USM Oficial: 5 criterios x 4 pts = 20 pts)
     rubrica = [
         {
-            "criterio": "Partida Doble y Consistencia Transaccional (Libro Diario)",
-            "ponderacion_pts": 5.0,
+            "criterio": "¿Cumplió partida doble en todos los asientos?",
+            "dimension": "Libro Diario y Partida Doble",
+            "ponderacion_pts": 4.0,
             "porcentaje_logrado": round(partida_doble_score, 1),
-            "puntos_obtenidos": round((partida_doble_score / 100.0) * 5.0, 2),
-            "observacion": f"{balanced_entries} de {total_entries} asientos cuadrados estrictamente."
+            "puntos_obtenidos": round((partida_doble_score / 100.0) * 4.0, 2),
+            "observacion": f"{balanced_entries} de {total_entries} asientos cuadrados estrictamente (Debe = Haber)."
         },
         {
-            "criterio": "Balanza de Comprobación y Sumas Iguales (Libro Mayor)",
+            "criterio": "¿Cuadró la balanza de comprobación?",
+            "dimension": "Libro Mayor y Sumas Iguales",
             "ponderacion_pts": 4.0,
             "porcentaje_logrado": round(balanza_score, 1),
             "puntos_obtenidos": round((balanza_score / 100.0) * 4.0, 2),
-            "observacion": "Sumas iguales en movimientos y saldos verificadas." if balanza_cuadrada else "Existen diferencias en el balance."
+            "observacion": "Sumas iguales en movimientos y saldos verificadas." if balanza_cuadrada else "Existen diferencias pendientes en el balance de comprobación."
         },
         {
-            "criterio": "Gestión de Inventarios y Valuación Kardex",
+            "criterio": "¿El Kardex no tiene existencias negativas y respetó PEPS?",
+            "dimension": "Inventarios NIC 2 / Valuación PEPS",
             "ponderacion_pts": 4.0,
             "porcentaje_logrado": round(kardex_score, 1),
             "puntos_obtenidos": round((kardex_score / 100.0) * 4.0, 2),
-            "observacion": f"{kardex_count} movimientos registrados con capas de costo coherentes."
+            "observacion": f"{kardex_count} movimientos registrados; capas de costo y existencias no negativas." if kardex_valido else "El inventario presenta inconsistencias o existencias negativas."
         },
         {
-            "criterio": "Control de Activos Fijos y Depreciación Periódica",
-            "ponderacion_pts": 3.0,
-            "porcentaje_logrado": round(activos_score, 1),
-            "puntos_obtenidos": round((activos_score / 100.0) * 3.0, 2),
-            "observacion": f"{depreciados_count} de {activos_count} bienes con depreciación calculada."
-        },
-        {
-            "criterio": "Tesorería: Conciliación Bancaria y Caja Chica",
+            "criterio": "¿Calculó la depreciación de activos fijos del mes?",
+            "dimension": "Activos Fijos y Depreciación",
             "ponderacion_pts": 4.0,
-            "porcentaje_logrado": round(tesoreria_score, 1),
-            "puntos_obtenidos": round((tesoreria_score / 100.0) * 4.0, 2),
-            "observacion": f"{bank_matched} de {bank_total} partidas bancarias conciliadas. Caja chica cuadrada: {petty_cash_cuadra}."
+            "porcentaje_logrado": round(activos_score, 1),
+            "puntos_obtenidos": round((activos_score / 100.0) * 4.0, 2),
+            "observacion": f"{depreciados_count} de {activos_count} bienes con depreciación del período calculada."
+        },
+        {
+            "criterio": "¿Los saldos finales coinciden con la solución del profesor?",
+            "dimension": "Solución Maestra y Cierre Contable",
+            "ponderacion_pts": 4.0,
+            "porcentaje_logrado": round(exactitud_score, 1),
+            "puntos_obtenidos": round((exactitud_score / 100.0) * 4.0, 2),
+            "observacion": f"{coincidencias_exactas} de {total_evaluadas} cuentas con saldo final idéntico al modelo del docente."
         }
     ]
 
@@ -203,6 +246,13 @@ def get_evaluacion_auditoria(db: Session = Depends(get_db)):
 
     return {
         "status": "success",
+        "estudiante_activo": {
+            "id": target_student.id if target_student else None,
+            "full_name": target_student.full_name if target_student else "Auditoría General",
+            "ci": target_student.ci if target_student else "—",
+            "email": target_student.email if target_student else "—"
+        },
+        "lista_estudiantes": lista_estudiantes,
         "nota_final_20": nota_final_20,
         "dictamen": dictamen,
         "resumen_indicadores": {

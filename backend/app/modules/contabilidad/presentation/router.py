@@ -56,6 +56,7 @@ class CreateEntryRequest(BaseModel):
     date: str
     concept: str
     currency_code: str = "USD"
+    user_id: Optional[int] = None
     lines: List[EntryLineRequest]
 
 # 1. GET /api/cuentas
@@ -162,8 +163,11 @@ async def bulk_upload_accounts(file: UploadFile = File(...), db: Session = Depen
 
 # 4. GET /api/asientos
 @router.get("/asientos")
-def get_journal_entries(db: Session = Depends(get_db)):
-    entries = db.query(JournalEntryModel).order_by(JournalEntryModel.entry_number.desc()).all()
+def get_journal_entries(user_id: Optional[int] = None, db: Session = Depends(get_db)):
+    query = db.query(JournalEntryModel)
+    if user_id is not None:
+        query = query.filter((JournalEntryModel.user_id == None) | (JournalEntryModel.user_id == user_id))
+    entries = query.order_by(JournalEntryModel.entry_number.desc()).all()
     result = []
     for e in entries:
         total_debe = sum((float(l.debit) for l in e.lines), 0.0)
@@ -176,7 +180,9 @@ def get_journal_entries(db: Session = Depends(get_db)):
             "status": e.status,
             "total_amount": total_debe,
             "is_balanced": abs(total_debe - total_haber) < 0.01,
-            "lines_count": len(e.lines)
+            "lines_count": len(e.lines),
+            "user_id": e.user_id,
+            "student_name": e.user.full_name if e.user else "Apertura General"
         })
     return result
 
@@ -228,7 +234,8 @@ def create_journal_entry(payload: CreateEntryRequest, db: Session = Depends(get_
         entry_date=domain_entry.entry_date,
         concept=domain_entry.concept,
         status=EntryStatus.APROBADO,
-        currency_code=domain_entry.currency_code
+        currency_code=domain_entry.currency_code,
+        user_id=payload.user_id
     )
     db.add(db_entry)
     db.flush()

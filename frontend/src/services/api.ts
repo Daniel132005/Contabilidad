@@ -33,6 +33,7 @@ export interface CreateEntryDTO {
   date: string;
   concept: string;
   currency_code?: string;
+  user_id?: number;
   lines: CreateEntryLineDTO[];
 }
 
@@ -73,8 +74,9 @@ export const api = {
 
   // --- 2. Asientos y Libro Diario ---
   asientos: {
-    getAll: async () => {
-      const response = await apiClient.get('/api/asientos');
+    getAll: async (userId?: number) => {
+      const url = userId ? `/api/asientos?user_id=${userId}` : '/api/asientos';
+      const response = await apiClient.get(url);
       return response.data;
     },
     getById: async (id: number) => {
@@ -157,8 +159,9 @@ export const api = {
 
   // --- 7. Evaluación Docente & Auditoría Pedagógica ---
   evaluacion: {
-    getAuditoria: async () => {
-      const response = await apiClient.get('/api/evaluacion/auditoria');
+    getAuditoria: async (userId?: number) => {
+      const url = userId ? `/api/evaluacion/auditoria?user_id=${userId}` : '/api/evaluacion/auditoria';
+      const response = await apiClient.get(url);
       return response.data;
     },
   },

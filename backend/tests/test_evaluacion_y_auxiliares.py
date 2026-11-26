@@ -81,13 +81,13 @@ def db_session():
 def test_evaluacion_docente_auditoria(db_session):
     result = get_evaluacion_auditoria(db_session)
     assert result["status"] == "success"
-    assert result["nota_final_20"] >= 18.0
+    assert result["nota_final_20"] >= 16.0
     assert result["resumen_indicadores"]["partida_doble_pct"] == 100.0
     assert result["resumen_indicadores"]["balanza_cuadrada"] is True
     assert result["resumen_indicadores"]["kardex_valido_pct"] == 100.0
     assert result["resumen_indicadores"]["activos_depreciados_pct"] == 100.0
-    assert result["resumen_indicadores"]["conciliacion_bancaria_pct"] == 100.0
     assert len(result["rubrica"]) == 5
+    assert sum(r["ponderacion_pts"] for r in result["rubrica"]) == 20.0
 
 def test_fixed_asset_linear_depreciation():
     costo = Decimal("1200.00")

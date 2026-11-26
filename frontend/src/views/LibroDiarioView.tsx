@@ -147,10 +147,20 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
       setErrorMsg(null);
       setSuccessMsg(null);
 
+      let currentUserId: number | undefined = undefined;
+      try {
+        const stored = localStorage.getItem('summa_user');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed?.id) currentUserId = Number(parsed.id);
+        }
+      } catch (e) {}
+
       const payload = {
         date: entryDate,
         concept: concept.trim(),
         currency_code: currency,
+        user_id: currentUserId,
         lines: lines.map((l) => ({
           account_code: l.accountCode,
           auxiliary: l.auxiliary || undefined,
@@ -434,7 +444,12 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({ currency }) =>
                         {e.entry_date}
                       </td>
                       <td className="py-3 px-4 font-medium text-slate-800">
-                        {e.concept}
+                        <div>{e.concept}</div>
+                        {e.student_name && e.student_name !== 'Apertura General' && (
+                          <span className="inline-block mt-1 text-[10px] text-[#8C4A27] font-semibold bg-[#FAF0EA] px-2 py-0.5 rounded-md border border-[#ECD4C7]">
+                            Alumno: {e.student_name}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono">

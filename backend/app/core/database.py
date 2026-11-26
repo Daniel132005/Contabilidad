@@ -53,6 +53,25 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
 
+def ensure_schema_migrations(engine_instance):
+    from sqlalchemy import text, inspect
+    try:
+        insp = inspect(engine_instance)
+        if "asientos" in insp.get_table_names():
+            cols = [c["name"] for c in insp.get_columns("asientos")]
+            if "user_id" not in cols:
+                with engine_instance.connect() as conn:
+                    if "sqlite" in str(engine_instance.url):
+                        conn.execute(text("ALTER TABLE asientos ADD COLUMN user_id INTEGER;"))
+                    else:
+                        conn.execute(text("ALTER TABLE asientos ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES usuarios(id);"))
+                    conn.commit()
+    except Exception:
+        pass
+
+# Ejecutar migración suave de columnas
+ensure_schema_migrations(engine)
+
 def get_db():
     db = SessionLocal()
     try:

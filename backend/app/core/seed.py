@@ -61,7 +61,41 @@ def run_seed(db: Session):
             ))
         db.commit()
 
-    # 2. Seed Asientos iniciales si está vacío
+    # 2. Seed Usuarios para Control de Acceso y Roles (Docente vs Estudiante)
+    if db.query(UserModel).count() == 0:
+        def h_pass(p: str) -> str:
+            return hashlib.sha256(p.strip().encode("utf-8")).hexdigest()
+
+        demo_users = [
+            UserModel(
+                email="profesor.curvelo@usm.edu.ve",
+                password_hash=h_pass("docente2026"),
+                full_name="Prof. Tommy Curvelo",
+                ci="V-12.345.678",
+                role="DOCENTE",
+                is_active=True
+            ),
+            UserModel(
+                email="daniel.castellano@usm.edu.ve",
+                password_hash=h_pass("estudiante2026"),
+                full_name="Daniel Castellano",
+                ci="30.719.731",
+                role="ESTUDIANTE",
+                is_active=True
+            ),
+            UserModel(
+                email="samuel.kostko@usm.edu.ve",
+                password_hash=h_pass("estudiante2026"),
+                full_name="Samuel Kostko",
+                ci="30.547.862",
+                role="ESTUDIANTE",
+                is_active=True
+            )
+        ]
+        db.add_all(demo_users)
+        db.commit()
+
+    # 3. Seed Asientos iniciales si está vacío
     if db.query(JournalEntryModel).count() == 0:
         caja = db.query(AccountModel).filter(AccountModel.code.in_(["1.1.01.01", "1.1.01.1"])).first()
         banco = db.query(AccountModel).filter(AccountModel.code.in_(["1.1.01.02", "1.1.01.2"])).first()
@@ -70,35 +104,46 @@ def run_seed(db: Session):
         ventas = db.query(AccountModel).filter(AccountModel.code.in_(["4.1.01", "4.1.01.01"])).first()
         proveedores = db.query(AccountModel).filter(AccountModel.code.in_(["2.1.01.01", "2.1.01.1"])).first()
         descuentos = db.query(AccountModel).filter(AccountModel.code.in_(["4.2.01.05", "4.2.01.5"])).first()
+        daniel = db.query(UserModel).filter(UserModel.email == "daniel.castellano@usm.edu.ve").first()
+        samuel = db.query(UserModel).filter(UserModel.email == "samuel.kostko@usm.edu.ve").first()
 
-        # Asiento #01: Aporte de Capital
-        e1 = JournalEntryModel(entry_number=1, entry_date=date(2024, 10, 5), concept="Aporte de capital de socios fundadores")
+        # Asiento #01: Aporte de Capital (Apertura compartida de cátedra)
+        e1 = JournalEntryModel(entry_number=1, entry_date=date(2024, 10, 5), concept="Aporte de capital de socios fundadores", user_id=None)
         db.add(e1)
         db.flush()
         db.add(JournalEntryLineModel(entry_id=e1.id, account_id=banco.id, debit=25000.00, credit=0.00, auxiliary="Banco Mercantil"))
         db.add(JournalEntryLineModel(entry_id=e1.id, account_id=capital.id, debit=0.00, credit=25000.00, auxiliary="Socios Fundadores"))
 
-        # Asiento #02: Compra Equipo de Oficina
-        e2 = JournalEntryModel(entry_number=2, entry_date=date(2024, 10, 9), concept="Adquisición de mobiliario y equipo de oficina")
+        # Asientos Daniel Castellano
+        d_id = daniel.id if daniel else None
+        e2 = JournalEntryModel(entry_number=2, entry_date=date(2024, 10, 9), concept="Adquisición de mobiliario y equipo de oficina", user_id=d_id)
         db.add(e2)
         db.flush()
         db.add(JournalEntryLineModel(entry_id=e2.id, account_id=mobiliario.id, debit=2180.00, credit=0.00, auxiliary="Muebles Éxito C.A."))
         db.add(JournalEntryLineModel(entry_id=e2.id, account_id=banco.id, debit=0.00, credit=2180.00, auxiliary="Cheque #102"))
 
-        # Asiento #03: Venta de Mercancía
-        e3 = JournalEntryModel(entry_number=3, entry_date=date(2024, 10, 12), concept="Venta de mercancía de contado Factura #0341")
+        e3 = JournalEntryModel(entry_number=3, entry_date=date(2024, 10, 12), concept="Venta de mercancía de contado Factura #0341", user_id=d_id)
         db.add(e3)
         db.flush()
         db.add(JournalEntryLineModel(entry_id=e3.id, account_id=banco.id, debit=3400.00, credit=0.00, auxiliary="Cobranza Factura #0341"))
         db.add(JournalEntryLineModel(entry_id=e3.id, account_id=ventas.id, debit=0.00, credit=3400.00, auxiliary="Ventas al Contado"))
 
-        # Asiento #04: Pago Proveedores con Descuento
-        e4 = JournalEntryModel(entry_number=4, entry_date=date(2024, 10, 14), concept="Pago de Fac. #402 por $1,250.00 mediante transferencia, descuento por pronto pago 2% ($25.00)")
+        e4 = JournalEntryModel(entry_number=4, entry_date=date(2024, 10, 14), concept="Pago de Fac. #402 por $1,250.00 mediante transferencia, descuento por pronto pago 2% ($25.00)", user_id=d_id)
         db.add(e4)
         db.flush()
         db.add(JournalEntryLineModel(entry_id=e4.id, account_id=proveedores.id, debit=1250.00, credit=0.00, auxiliary="Nacional C.A."))
         db.add(JournalEntryLineModel(entry_id=e4.id, account_id=banco.id, debit=0.00, credit=1225.00, auxiliary="Cta. Cte. #0105"))
         db.add(JournalEntryLineModel(entry_id=e4.id, account_id=descuentos.id, debit=0.00, credit=25.00, auxiliary="Pronto pago 2%"))
+
+        # Asiento Samuel Kostko (Adquisición de mobiliario)
+        s_id = samuel.id if samuel else None
+        if s_id:
+            e5 = JournalEntryModel(entry_number=5, entry_date=date(2024, 10, 9), concept="Adquisición de mobiliario y equipo - Samuel Kostko", user_id=s_id)
+            db.add(e5)
+            db.flush()
+            db.add(JournalEntryLineModel(entry_id=e5.id, account_id=mobiliario.id, debit=2180.00, credit=0.00, auxiliary="Samuel Mobiliario"))
+            db.add(JournalEntryLineModel(entry_id=e5.id, account_id=banco.id, debit=0.00, credit=2180.00, auxiliary="Cheque #102"))
+
         db.commit()
 
     # 3. Seed Artículos e Inventario Kardex
@@ -189,38 +234,4 @@ def run_seed(db: Session):
                 status=st,
                 is_matched=mt
             ))
-        db.commit()
-
-    # 6. Seed Usuarios para Control de Acceso y Roles (Docente vs Estudiante)
-    if db.query(UserModel).count() == 0:
-        def h_pass(p: str) -> str:
-            return hashlib.sha256(p.strip().encode("utf-8")).hexdigest()
-
-        demo_users = [
-            UserModel(
-                email="profesor.curvelo@usm.edu.ve",
-                password_hash=h_pass("docente2026"),
-                full_name="Prof. Tommy Curvelo",
-                ci="V-12.345.678",
-                role="DOCENTE",
-                is_active=True
-            ),
-            UserModel(
-                email="daniel.castellano@usm.edu.ve",
-                password_hash=h_pass("estudiante2026"),
-                full_name="Daniel Castellano",
-                ci="30.719.731",
-                role="ESTUDIANTE",
-                is_active=True
-            ),
-            UserModel(
-                email="samuel.kostko@usm.edu.ve",
-                password_hash=h_pass("estudiante2026"),
-                full_name="Samuel Kostko",
-                ci="30.547.862",
-                role="ESTUDIANTE",
-                is_active=True
-            )
-        ]
-        db.add_all(demo_users)
         db.commit()

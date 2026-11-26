@@ -33,8 +33,10 @@ class JournalEntryModel(Base):
     status = Column(SQLEnum(EntryStatus), default=EntryStatus.APROBADO, nullable=False)
     currency_code = Column(String(10), default="USD", nullable=False)
     exchange_rate = Column(Numeric(14, 4), default=1.0000, nullable=False)
+    user_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
 
     lines = relationship("JournalEntryLineModel", back_populates="entry", cascade="all, delete-orphan")
+    user = relationship("UserModel", foreign_keys=[user_id])
 
 class JournalEntryLineModel(Base):
     __tablename__ = "asiento_lineas"

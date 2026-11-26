@@ -103,14 +103,19 @@ export const PlanCuentasView: React.FC = () => {
   }, []);
 
   const toggleNode = (code: string) => {
-    setExpandedNodes((prev) => ({ ...prev, [code]: !prev[code] }));
+    setExpandedNodes((prev) => {
+      const isCurrentlyExpanded = prev[code] !== false;
+      return { ...prev, [code]: !isCurrentlyExpanded };
+    });
   };
 
   const toggleAll = () => {
-    const allExpanded = Object.values(expandedNodes).every(Boolean);
+    const anyExpanded = accounts.some((a) => !a.isPostable && expandedNodes[a.code] !== false);
     const newState: Record<string, boolean> = {};
     accounts.forEach((a) => {
-      newState[a.code] = !allExpanded;
+      if (!a.isPostable) {
+        newState[a.code] = !anyExpanded;
+      }
     });
     setExpandedNodes(newState);
   };
@@ -179,14 +184,26 @@ export const PlanCuentasView: React.FC = () => {
     }
   };
 
-  // Filtrado por clase y búsqueda
+  // Filtrado por clase, búsqueda y colapso jerárquico
   const filteredAccounts = accounts.filter((acc) => {
     if (selectedClassFilter !== 'all') {
       if (!acc.code.startsWith(selectedClassFilter)) return false;
     }
-    if (!searchTerm) return true;
-    const term = searchTerm.toLowerCase();
-    return acc.code.toLowerCase().includes(term) || acc.name.toLowerCase().includes(term);
+    if (searchTerm.trim() !== '') {
+      const term = searchTerm.toLowerCase();
+      return acc.code.toLowerCase().includes(term) || acc.name.toLowerCase().includes(term);
+    }
+
+    // Ocultar cuentas hijas si algún código ancestro está colapsado
+    const parts = acc.code.split('.');
+    let prefix = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      prefix = i === 0 ? parts[0] : `${prefix}.${parts[i]}`;
+      if (expandedNodes[prefix] === false) {
+        return false;
+      }
+    }
+    return true;
   });
 
   const totalCuentas = accounts.length;
@@ -554,7 +571,7 @@ export const PlanCuentasView: React.FC = () => {
                 <th className="py-3 px-4 w-44">Código</th>
                 <th className="py-3 px-4">Nombre de la Cuenta</th>
                 <th className="py-3 px-4 w-32">Naturaleza</th>
-                <th className="py-3 px-4 w-40 text-center">Clasificación Didáctica</th>
+                <th className="py-3 px-4 w-44 text-center">Tipo / Función Contable</th>
                 <th className="py-3 px-4 w-16 text-center"></th>
               </tr>
             </thead>
@@ -592,17 +609,22 @@ export const PlanCuentasView: React.FC = () => {
                       >
                         {!isDetalle ? (
                           <button
-                            onClick={() => toggleNode(account.code)}
-                            className="text-slate-400 hover:text-slate-700 p-0.5 rounded transition-colors"
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleNode(account.code);
+                            }}
+                            className="text-[#5C626A] hover:text-[#1E242B] hover:bg-[#EDE6D8] p-1 rounded-md transition-colors cursor-pointer"
+                            title={expandedNodes[account.code] !== false ? "Contraer subcuentas" : "Expandir subcuentas"}
                           >
-                            {expandedNodes[account.code] ? (
-                              <ChevronDown className="w-3.5 h-3.5" />
+                            {expandedNodes[account.code] !== false ? (
+                              <ChevronDown className="w-3.5 h-3.5 text-[#1E242B]" />
                             ) : (
-                              <ChevronRight className="w-3.5 h-3.5" />
+                              <ChevronRight className="w-3.5 h-3.5 text-[#8C4A27]" />
                             )}
                           </button>
                         ) : (
-                          <span className="text-slate-300 font-mono text-xs select-none">└──</span>
+                          <span className="text-[#B5AFA6] font-mono text-xs select-none pl-1">└──</span>
                         )}
                         <span
                           className={`font-mono ${
@@ -654,16 +676,20 @@ export const PlanCuentasView: React.FC = () => {
                       </span>
                     </td>
 
-                    {/* Tipo / Función Didáctica */}
+                    {/* Tipo / Función Contable */}
                     <td className="py-3 px-4 text-center">
                       {isDetalle ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-[#E8F2EC] text-[#1F5E4B] border border-[#C6DFD2] shadow-2xs">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F2EC] text-[#1F5E4B] border border-[#C6DFD2] shadow-2xs">
                           <CheckCircle2 className="w-3 h-3 text-[#1F5E4B]" />
-                          <span>Imputable</span>
+                          <span>Imputable (Recibe Asientos)</span>
                         </span>
                       ) : (
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase bg-[#EDE6D8] text-[#5C626A] border border-[#DFD5C3]">
-                          {account.levelType} (Sintética)
+                        <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EDE6D8] text-[#5C626A] border border-[#DFD5C3]">
+                          {account.levelType === 'GRUPO'
+                            ? 'Nivel 1 · Solo Agrupa'
+                            : account.levelType === 'SUBGRUPO'
+                            ? 'Nivel 2 · Solo Agrupa'
+                            : 'Nivel 3 · Solo Agrupa'}
                         </span>
                       )}
                     </td>
