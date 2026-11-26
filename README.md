@@ -4,6 +4,8 @@ Sistema integral de simulación contable y financiera para la automatización de
 
 Desarrollado bajo los principios de **Domain-Driven Design (DDD)**, **Arquitectura Limpia Modular** y respaldado en la nube con **Neon Serverless PostgreSQL**.
 
+> 📋 **Guía de Pruebas y Casos de Uso:** Consulta el documento completo con el protocolo paso a paso para pruebas multi-usuario y demostración en [GUIA_DE_PRUEBAS_Y_CASOS_DE_USO.md](file:///home/danielcastellano/Desktop/contabilidad/GUIA_DE_PRUEBAS_Y_CASOS_DE_USO.md).
+
 ---
 
 ## 🚀 Stack Tecnológico
