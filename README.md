@@ -1,8 +1,8 @@
 # 🏛️ Summa — Simulador Contable y Partida Doble
 
-Sistema de simulación contable y financiera para la automatización de procesos operativos y académicos. Garantiza el cumplimiento estricto del **principio de partida doble** ($\sum \text{Debe} = \sum \text{Haber}$) mediante una estructura jerárquica de cuentas (padres e hijas), incorporando módulos integrados de **Inventario Permanente (PEPS / UEPS / Promedio)**, **Activos Fijos y Depreciación**, **Caja Chica y Conciliación Bancaria**, **Soporte Multi-moneda (USD / VES)** y **Exportación de Reportes a Excel y PDF**.
+Sistema integral de simulación contable y financiera para la automatización de procesos operativos y académicos. Garantiza el cumplimiento estricto del **principio de partida doble** ($\sum \text{Debe} = \sum \text{Haber}$) mediante una estructura jerárquica de cuentas (padres e hijas), incorporando módulos integrados de **Inventario Permanente (PEPS / UEPS / Promedio)**, **Activos Fijos y Depreciación**, **Caja Chica y Conciliación Bancaria**, **Soporte Multi-moneda (USD / VES)** y **Exportación de Reportes a Excel y PDF**.
 
-Desarrollado bajo los principios de **Domain-Driven Design (DDD)** y **Arquitectura Limpia Modular**.
+Desarrollado bajo los principios de **Domain-Driven Design (DDD)**, **Arquitectura Limpia Modular** y respaldado en la nube con **Neon Serverless PostgreSQL**.
 
 ---
 
@@ -10,33 +10,86 @@ Desarrollado bajo los principios de **Domain-Driven Design (DDD)** y **Arquitect
 
 * **Frontend**: React 18, TypeScript, Tailwind CSS, Vite, Lucide Icons, Axios.
 * **Backend**: Python 3.12, FastAPI, SQLAlchemy (ACID Transactions), Pydantic v2.
+* **Base de Datos**: Neon PostgreSQL Serverless (Pooler / PgBouncer con soporte cloud y alta concurrencia) / SQLite local fallback.
 * **Cálculo Financiero**: Manejo de precisión exacta con `decimal.Decimal` nativo.
 * **Exportación & Carga Masiva**: `openpyxl` (Hojas de cálculo Excel `.xlsx`) y `reportlab` (Estados financieros en `.pdf`).
-* **Base de Datos**: PostgreSQL / SQLite (soporte relacional con integridad referencial estricta).
 * **Pruebas de Invariantes**: `pytest`.
+
+---
+
+## ⚡ Comandos Rápidos para Iniciar el Proyecto
+
+Abre dos terminales en la raíz del proyecto (`contabilidad/`):
+
+### Terminal 1 — Backend (FastAPI + Neon PostgreSQL)
+```bash
+# 1. Activar entorno virtual
+source backend/venv/bin/activate
+
+# 2. Iniciar servidor FastAPI (puerto 8000 con recarga automática)
+PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+* 🌐 **API Base:** `http://localhost:8000`
+* 📖 **Swagger UI (Documentación interactiva de 18 endpoints):** `http://localhost:8000/docs`
+
+---
+
+### Terminal 2 — Frontend (React + Vite + Tailwind)
+```bash
+# 1. Entrar al directorio frontend
+cd frontend
+
+# 2. Iniciar servidor de desarrollo Vite (puerto 5173)
+npm run dev
+```
+* 💻 **Aplicación Web:** `http://localhost:5173`
+
+---
+
+## ⚙️ Configuración de Variables de Entorno (`.env`)
+
+El sistema detecta automáticamente la presencia de un archivo `.env` en la raíz del proyecto.
+
+### Ejemplo de archivo `.env`:
+```env
+# --- Configuración Backend (FastAPI) ---
+HOST=0.0.0.0
+PORT=8000
+ENVIRONMENT=development
+
+# --- Base de Datos (Neon PostgreSQL Serverless) ---
+DATABASE_URL=postgresql://neondb_owner:<TU_PASSWORD>@<TU_ENDPOINT_ID>-pooler.c-16.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+# --- Configuración Frontend (Vite) ---
+VITE_API_URL=http://localhost:8000
+```
+
+> [!TIP]
+> Si deseas trabajar offline sin conexión a internet, basta con comentar la URL de Neon y descomentar SQLite en `.env`:
+> `DATABASE_URL=sqlite:///./backend/contabilidad.db`
 
 ---
 
 ## 📐 Arquitectura del Sistema (DDD)
 
-El sistema está organizado en **Bounded Contexts (Módulos de Dominio)** donde la lógica contable está completamente aislada de la base de datos y la interfaz de usuario:
+El sistema está organizado en **Bounded Contexts (Módulos de Dominio)** donde la lógica contable está completamente desacoplada de la base de datos y la interfaz de usuario:
 
 ```
 contabilidad/
 ├── backend/
 │   ├── app/
-│   │   ├── core/                        # Configuración, Base de Datos relacional y Seed
-│   │   │   ├── database.py
+│   │   ├── core/                        # Conexión Neon/SQLite, pooling y Seed inicial
+│   │   │   ├── database.py              # Engine con pool_pre_ping y soporte psycopg
 │   │   │   ├── exceptions.py
-│   │   │   └── seed.py                  # Precarga de Plan de Cuentas, Asientos, Kardex y Activos
+│   │   │   └── seed.py                  # Precarga de 27 cuentas, asientos, Kardex y activos
 │   │   ├── modules/
-│   │   │   ├── contabilidad/            # Core Domain (Partida Doble, Asientos, Cuentas)
+│   │   │   ├── contabilidad/            # Core Domain (Partida Doble, Asientos, Plan de Cuentas)
 │   │   │   │   ├── domain/              # Modelos puros, Invariantes y Excepciones DDD
-│   │   │   │   ├── infrastructure/      # Modelos ORM SQLAlchemy
+│   │   │   │   ├── infrastructure/      # Modelos ORM SQLAlchemy relacionales
 │   │   │   │   └── presentation/        # Endpoints de Cuentas, Asientos y Balanza
 │   │   │   ├── inventario/              # Kardex PEPS / UEPS / Promedio con asientos automáticos
 │   │   │   ├── activos_fijos/           # Cédula de activos y depreciación periódica
-│   │   │   ├── tesoreria/               # Caja Chica y Conciliación Bancaria
+│   │   │   ├── tesoreria/               # Caja Chica y Conciliación Bancaria con extracto
 │   │   │   └── reportes/                # Generador de archivos Excel y PDF
 │   │   └── main.py                      # Punto de entrada FastAPI con los 18 endpoints
 │   ├── tests/                           # Pruebas unitarias de invariantes con pytest
@@ -44,63 +97,24 @@ contabilidad/
 │
 ├── frontend/
 │   ├── src/
-│   │   ├── components/                  # Sidebar, Topbar con moneda dual, Caja Didáctica
+│   │   ├── components/                  # Sidebar (Responsive Drawer), Topbar (USD/VES), DidacticBox
 │   │   ├── views/                       # Dashboard, Libro Diario, Plan de Cuentas, Kardex, Activos, Balanza
-│   │   ├── types/                       # Interfaces TypeScript
+│   │   ├── types/                       # Interfaces TypeScript de modelos contables
 │   │   ├── data/mockData.ts             # Datos iniciales estandarizados
 │   │   └── App.tsx                      # Layout y enrutamiento visual
 │   ├── package.json
 │   └── tailwind.config.js
 │
-├── .gitignore
-├── .env.example
+├── .gitignore                           # Excluye .env, venvs, bases locales y node_modules
+├── .env.example                         # Plantilla documentada de variables de entorno
 └── README.md
 ```
 
 ---
 
-## 🛠️ Instalación y Puesta en Marcha
+## 🧪 Pruebas Unitarias de Invariantes (Domain Testing)
 
-### Prerrequisitos
-* Python 3.10+
-* Node.js 18+ y npm
-
-### 1. Clonar el Repositorio
-```bash
-git clone <URL_DE_TU_REPOSITORIO>
-cd contabilidad
-```
-
-### 2. Configuración del Backend (Python)
-```bash
-# Crear y activar entorno virtual
-python3 -m venv backend/venv
-source backend/venv/bin/activate   # En Linux / macOS
-# backend\venv\Scripts\activate    # En Windows
-
-# Instalar dependencias
-pip install -r backend/requirements.txt
-
-# Iniciar el servidor FastAPI (con recarga automática)
-PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-> La API estará disponible en `http://localhost:8000`  
-> Documentación interactiva Swagger UI: **`http://localhost:8000/docs`**
-
-### 3. Configuración del Frontend (React + Vite)
-En otra terminal:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-> La aplicación web estará disponible en **`http://localhost:5173/`**
-
----
-
-## 🧪 Ejecución de Pruebas Unitarias (DDD)
-
-Para verificar las invariantes matemáticas de la partida doble y las restricciones del árbol de cuentas:
+Para ejecutar la suite de pruebas unitarias que validan la lógica contable pura:
 
 ```bash
 PYTHONPATH=backend backend/venv/bin/pytest backend/tests/ -v
@@ -110,7 +124,7 @@ Casos probados:
 * ✅ Rechazo de asientos con cuentas de agrupación (padre) no imputables.
 * ✅ Rechazo de líneas de asiento con valores negativos o con Debe y Haber simultáneos.
 * ✅ Cumplimiento matemático de la partida doble ($\sum \text{Debe} = \sum \text{Haber}$).
-* ✅ Bloqueo y emisión de `UnbalancedJournalEntryError` si el asiento está descuadrado por un céntimo.
+* ✅ Bloqueo y emisión de `UnbalancedJournalEntryError` si el asiento está descuadrado por un solo céntimo.
 * ✅ Exigencia de un mínimo de 2 líneas por asiento contable.
 
 ---
@@ -144,3 +158,26 @@ Casos probados:
 ## 📄 Licencia
 
 Este proyecto fue desarrollado con fines académicos y de simulación financiera empresarial bajo estándares NIIF / VEN-NIF.
+
+---
+
+## 💻 Comandos para Iniciar los Servidores
+
+### Backend
+```bash
+# 1. Activar el entorno virtual de Python
+source backend/venv/bin/activate
+
+# 2. Levantar el servidor Uvicorn en el puerto 8000 con recarga en vivo
+PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### Frontend
+```bash
+# 1. Ingresar a la carpeta frontend
+cd frontend
+
+# 2. Iniciar el servidor de desarrollo Vite
+npm run dev
+```
+
