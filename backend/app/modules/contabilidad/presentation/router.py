@@ -189,6 +189,9 @@ def get_journal_entries(user_id: Optional[int] = None, db: Session = Depends(get
 # 5. POST /api/asientos
 @router.post("/asientos")
 def create_journal_entry(payload: CreateEntryRequest, db: Session = Depends(get_db)):
+    if payload.currency_code not in ["USD", "VES", "Bs."]:
+        raise HTTPException(status_code=400, detail="Moneda no soportada. Solo se admite USD o VES.")
+
     entry_date = datetime.strptime(payload.date, "%Y-%m-%d").date() if "-" in payload.date else datetime.now().date()
     
     last_entry = db.query(JournalEntryModel).order_by(JournalEntryModel.entry_number.desc()).first()

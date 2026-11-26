@@ -1,3 +1,4 @@
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -50,8 +51,8 @@ def reconcile_bank_item(payload: MatchReconciliationRequest, db: Session = Depen
 @router.get("/bancos/conciliacion")
 def get_bank_reconciliation(db: Session = Depends(get_db)):
     items = db.query(BankReconciliationItemModel).order_by(BankReconciliationItemModel.item_date.asc()).all()
-    tot_banco = sum((i.bank_amount for i in items), 0.0)
-    tot_libros = sum((i.ledger_amount for i in items if i.ledger_amount is not None), 0.0)
+    tot_banco = sum((Decimal(str(i.bank_amount)) for i in items), Decimal("0.00"))
+    tot_libros = sum((Decimal(str(i.ledger_amount)) for i in items if i.ledger_amount is not None), Decimal("0.00"))
 
     rows = []
     for i in items:

@@ -32,11 +32,11 @@ Para simular una clase real donde el profesor supervisa a varios alumnos que rea
 
 ## 🔑 Credenciales y Accesos Rápidos
 
-| Usuario | Cédula | Correo | Clave | Rol |
+| Usuario | Cédula | Correo | Clave Semilla | Rol |
 | :--- | :--- | :--- | :--- | :--- |
-| **Prof. Tommy Curvelo** | `V-11.222.333` | `profesor.curvelo@usm.edu.ve` | `clave123` | **DOCENTE** |
-| **Daniel Castellano** | `30.719.731` | `daniel.castellano@usm.edu.ve` | `clave123` | **ESTUDIANTE** |
-| **Samuel Kostko** | `30.547.862` | `samuel.kostko@usm.edu.ve` | `clave123` | **ESTUDIANTE** |
+| **Prof. Tommy Curvelo** | `V-12.345.678` | `profesor.curvelo@usm.edu.ve` | `docente2026` | **DOCENTE** |
+| **Daniel Castellano** | `30.719.731` | `daniel.castellano@usm.edu.ve` | `estudiante2026` | **ESTUDIANTE** |
+| **Samuel Kostko** | `30.547.862` | `samuel.kostko@usm.edu.ve` | `estudiante2026` | **ESTUDIANTE** |
 
 *(La pantalla de inicio de sesión también cuenta con botones de **Acceso Rápido / Demo** para ingresar con un solo clic como Docente o Estudiante).*
 
@@ -126,7 +126,7 @@ Para simular una clase real donde el profesor supervisa a varios alumnos que rea
    - **Fecha:** Fecha de hoy.
    - **Concepto:** *Prueba de descuadre intencional*.
    - **Línea 1:** Cuenta `1.1.01.02` (Banco Mercantil) $\rightarrow$ Debe: `$1,500.00` \| Haber: `$0.00`.
-   - **Línea 2:** Cuenta `4.1.01.01` (Ventas de Mercancía) $\rightarrow$ Debe: `$0.00` \| Haber: `$1,200.00`.
+   - **Línea 2:** Cuenta `4.1.01` (Ventas de Mercancía) $\rightarrow$ Debe: `$0.00` \| Haber: `$1,200.00`.
 4. Observa el indicador de cuadre en la parte inferior del modal:
    - Debe total: `$1,500.00`
    - Haber total: `$1,200.00`
